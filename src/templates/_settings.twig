@@ -1,0 +1,10 @@
+{% import '_includes/forms' as forms %}
+
+{{ forms.textField({
+    label: 'Active relation field'|t('p-nav'),
+    instructions: 'A relation field’s handle. A page whose element relates to a node’s element through it makes that node active, such as products under their category nodes. Leave blank to turn this off.'|t('p-nav'),
+    name: 'activeRelationField',
+    value: settings.activeRelationField,
+    errors: settings.getErrors('activeRelationField'),
+    code: true,
+}) }}

@@ -1,0 +1,46 @@
+{% extends '_layouts/cp' %}
+
+{% set title = 'Menus'|t('p-nav') %}
+
+{% block actionButton %}
+    {% if not readOnly %}
+        <a class="btn submit add icon" href="{{ cpUrl('p-nav/menus/new') }}">{{ 'New menu'|t('p-nav') }}</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if readOnly %}
+        <p class="warning">{{ 'Menus are defined in project config and can only be changed where admin changes are allowed.'|t('p-nav') }}</p>
+    {% endif %}
+
+    {% if menus is empty %}
+        <p>{{ 'No menus yet.'|t('p-nav') }}</p>
+    {% else %}
+        <table class="data fullwidth">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'Name'|t('p-nav') }}</th>
+                    <th scope="col">{{ 'Handle'|t('p-nav') }}</th>
+                    <th scope="col">{{ 'Sites'|t('p-nav') }}</th>
+                    <th scope="col">{{ 'Levels'|t('p-nav') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for menu in menus %}
+                    <tr>
+                        <th scope="row">
+                            {% if readOnly %}
+                                {{ menu.name }}
+                            {% else %}
+                                <a href="{{ cpUrl('p-nav/menus/' ~ menu.uid) }}">{{ menu.name }}</a>
+                            {% endif %}
+                        </th>
+                        <td><code>{{ menu.handle }}</code></td>
+                        <td>{{ menu.rules.siteMode.label()|t('p-nav') }}</td>
+                        <td>{{ menu.rules.maxDepth ?? 'Any'|t('p-nav') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms.twig' as forms %}
+
+{% set title = menu ? 'Edit menu'|t('p-nav') : 'New menu'|t('p-nav') %}
+{% set fullPageForm = true %}
+{% set crumbs = [{ label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') }] %}
+
+{% block content %}
+    {{ actionInput('p-nav/menus/save') }}
+    {{ redirectInput('p-nav') }}
+    {{ hiddenInput('id', uid) }}
+
+    {{ forms.textField({
+        label: 'Name'|t('p-nav'),
+        id: 'name',
+        name: 'name',
+        value: menu ? menu.name : '',
+        errors: errors.name is defined ? [errors.name] : [],
+        required: true,
+        autofocus: true,
+    }) }}
+
+    {{ forms.textField({
+        label: 'Handle'|t('p-nav'),
+        instructions: 'Templates use it, as in `craft.pNav.tree(\'mainMenu\')`.'|t('p-nav'),
+        id: 'handle',
+        name: 'handle',
+        value: menu ? menu.handle : '',
+        errors: errors.handle is defined ? [errors.handle] : [],
+        required: true,
+        code: true,
+    }) }}
+
+    {{ forms.selectField({
+        label: 'Sites'|t('p-nav'),
+        instructions: 'A shared menu has one tree, with links resolved in each site.'|t('p-nav'),
+        id: 'siteMode',
+        name: 'siteMode',
+        options: siteModes|map((mode) => { label: mode.label()|t('p-nav'), value: mode.value }),
+        value: menu ? menu.rules.siteMode.value : 'shared',
+    }) }}
+
+    {{ forms.textField({
+        label: 'Levels'|t('p-nav'),
+        instructions: 'How deep the tree may go. Leave blank for any depth.'|t('p-nav'),
+        id: 'maxDepth',
+        name: 'maxDepth',
+        value: menu and menu.rules.maxDepth ? menu.rules.maxDepth : '',
+        size: 4,
+    }) }}
+
+    {{ forms.checkboxGroupField({
+        label: 'Kinds of node'|t('p-nav'),
+        id: 'kinds',
+        name: 'kinds',
+        options: kinds|map((kind) => { label: kind.label()|t('p-nav'), value: kind.value }),
+        values: (menu ? menu.rules.kinds : kinds)|map((kind) => kind.value),
+        errors: errors.kinds is defined ? [errors.kinds] : [],
+    }) }}
+
+    {% if menu %}
+        <hr>
+        <button type="button" class="btn formsubmit" data-action="p-nav/menus/delete" data-confirm="{{ 'Delete this menu and its trees?'|t('p-nav') }}" data-redirect="{{ 'p-nav'|hash }}">{{ 'Delete'|t('app') }}</button>
+    {% endif %}
+{% endblock %}
