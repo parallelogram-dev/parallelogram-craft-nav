@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace parallelogram\nav\test\Unit\editor;
 
 use parallelogram\nav\editor\EditorPayload;
+use parallelogram\nav\editor\EditorSite;
 use parallelogram\nav\editor\ElementType;
+use parallelogram\nav\editor\TreeElements;
 use parallelogram\nav\menus\Menu;
 use parallelogram\nav\menus\MenuRules;
 use parallelogram\nav\menus\NodeKind;
 use parallelogram\nav\menus\SiteMode;
-use parallelogram\nav\resolve\LinkedElement;
+use parallelogram\nav\resolve\ElementStatus;
+use parallelogram\nav\resolve\LinkStatus;
 use parallelogram\nav\test\TestAsset\Factory\NodeFactory;
-use parallelogram\nav\test\TestAsset\Fake\StaticElementLookup;
+use parallelogram\nav\test\TestAsset\Fake\StaticElementStatuses;
 use parallelogram\nav\tree\AutoChildren;
 use parallelogram\nav\tree\ElementRef;
 use parallelogram\nav\tree\Link;
@@ -29,50 +32,87 @@ use PHPUnit\Framework\TestCase;
  * @internal
  */
 #[CoversClass(EditorPayload::class)]
+#[CoversClass(EditorSite::class)]
 #[CoversClass(ElementType::class)]
 #[UsesClass(AutoChildren::class)]
 #[UsesClass(ElementRef::class)]
-#[UsesClass(LinkedElement::class)]
+#[UsesClass(ElementStatus::class)]
 #[UsesClass(Link::class)]
+#[UsesClass(LinkStatus::class)]
 #[UsesClass(Menu::class)]
 #[UsesClass(MenuRules::class)]
 #[UsesClass(Node::class)]
 #[UsesClass(NodeDetails::class)]
 #[UsesClass(NodeKind::class)]
 #[UsesClass(Tree::class)]
+#[UsesClass(TreeElements::class)]
 #[Group('unit')]
 final class EditorPayloadTest extends TestCase
 {
-    #[Test]
-    public function startsTheEditorWithTheMenuItsTreeAndLiveTitles(): void
+    /**
+     * @return array<string, mixed>
+     */
+    private static function payload(SiteMode $mode, EditorSite $site): array
     {
-        $lookup = new StaticElementLookup([
-            'entry:4' => NodeFactory::linked(4, title: 'Projects', url: '/projects'),
-            'entry:9' => NodeFactory::linked(9, title: 'Practice', url: '/practice'),
+        $lookup = new StaticElementStatuses([
+            'entry:4' => new ElementStatus('Projects', LinkStatus::Live),
+            'entry:9' => new ElementStatus('Practice', LinkStatus::Pending),
         ]);
         $menu = new Menu('uid', 'main', 'Main', new MenuRules(
             [NodeKind::Element, NodeKind::AutoChildren],
-            SiteMode::Independent,
+            $mode,
             maxDepth: 3,
         ));
         $tree = new Tree([
             NodeFactory::entry('a', entryId: 4, children: [NodeFactory::auto('b', entryId: 9)]),
             NodeFactory::entry('c', entryId: 5),
         ]);
-        $payload = (new EditorPayload($lookup, [new ElementType('entry', 'craft\elements\Entry', 'Entries')]))
-            ->for($menu, $tree, siteId: 2);
+
+        return (new EditorPayload($lookup, [new ElementType('entry', 'craft\elements\Entry', 'Entries')]))->for(
+            $menu,
+            $tree,
+            $site,
+        );
+    }
+
+    #[Test]
+    public function offersPerSiteTitlesOnlyForASharedMenuWithOtherSites(): void
+    {
+        $site = new EditorSite(2, 'site-fr', 'French', overrides: true);
 
         static::assertSame(
             [
-                'menu'   => ['uid' => 'uid', 'name' => 'Main', 'maxDepth' => 3, 'shared' => false],
-                'siteId' => 2,
-                'kinds'  => [
+                ['uid' => 'site-fr', 'name' => 'French', 'overrides' => true],
+                ['uid' => 'site-fr', 'name' => 'French', 'overrides' => false],
+                ['uid' => '', 'name' => '', 'overrides' => false],
+            ],
+            [
+                self::payload(SiteMode::Shared, $site)['site'] ?? null,
+                self::payload(SiteMode::Independent, $site)['site'] ?? null,
+                self::payload(SiteMode::Shared, new EditorSite(1))['site'] ?? null,
+            ],
+        );
+    }
+
+    #[Test]
+    public function startsTheEditorWithTheMenuItsTreeTitlesAndFlags(): void
+    {
+        $payload = self::payload(SiteMode::Independent, new EditorSite(2));
+        unset($payload['site'], $payload['tree']);
+
+        static::assertSame(
+            [
+                'menu'         => ['uid' => 'uid', 'name' => 'Main', 'maxDepth' => 3, 'shared' => false],
+                'siteId'       => 2,
+                'kinds'        => [
                     ['value' => 'element', 'label' => 'Element link'],
                     ['value' => 'autoChildren', 'label' => 'Child entries'],
                 ],
-                'types'  => [['refHandle' => 'entry', 'class' => 'craft\elements\Entry', 'label' => 'Entries']],
-                'titles' => ['entry:4' => 'Projects', 'entry:9' => 'Practice'],
-                'tree'   => $tree->toArray(),
+                'types'        => [['refHandle' => 'entry', 'class' => 'craft\elements\Entry', 'label' => 'Entries']],
+                'keys'         => ['a' => 'entry:4', 'b' => 'entry:9', 'c' => 'entry:5'],
+                'titles'       => ['entry:4' => 'Projects', 'entry:9' => 'Practice'],
+                'statuses'     => ['entry:9' => 'pending', 'entry:5' => 'missing'],
+                'statusLabels' => TreeElements::statusLabels(),
             ],
             $payload,
         );

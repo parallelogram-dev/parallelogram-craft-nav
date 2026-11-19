@@ -69,7 +69,7 @@ final class Services
     {
         $elements = Craft::$app->getElements();
 
-        return new EditorPayload(new CraftElementLookup($elements), (new ElementTypes($elements))->linkable());
+        return new EditorPayload(new CraftElementStatuses($elements), (new ElementTypes($elements))->linkable());
     }
 
     public static function menus(): MenuConfig
@@ -93,9 +93,15 @@ final class Services
     {
         $collector = new CraftTagCollector(Craft::$app->getElements());
 
+        $siteUids = [];
+
+        foreach (Craft::$app->getSites()->getAllSites() as $site) {
+            $siteUids[(int) $site->id] = (string) $site->uid;
+        }
+
         return new NavService(
             self::menus(),
-            new DbTrees(),
+            new MenuTrees(new DbTrees(), new DbVersions(), $siteUids),
             new TreeResolver(new CraftElementLookup(Craft::$app->getElements()), new CraftAutoChildren()),
             new NavCache(new TaggedCache(new YiiTaggedStore(self::cache()), $collector), $collector),
             new CraftInvalidator(self::cache()),
@@ -151,5 +157,15 @@ final class Services
         }
 
         return new TreePorter(self::nav(), $sites);
+    }
+
+    /**
+     * The signed-in user's ID, for the versions they save, or null.
+     */
+    public static function userId(): ?int
+    {
+        $id = Craft::$app->getUser()->getId();
+
+        return null === $id ? null : (int) $id;
     }
 }

@@ -8,9 +8,10 @@ use Craft;
 use craft\errors\SiteNotFoundException;
 use craft\web\Controller;
 use JsonException;
+use parallelogram\nav\craft\EditableMenus;
 use parallelogram\nav\craft\Permissions;
 use parallelogram\nav\craft\Services;
-use parallelogram\nav\menus\Menu;
+use parallelogram\nav\editor\EditorSite;
 use parallelogram\nav\support\Read;
 use parallelogram\nav\tree\InvalidTreeException;
 use parallelogram\nav\tree\TreeCheck;
@@ -22,6 +23,7 @@ use yii\web\MethodNotAllowedHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
+use function count;
 use function is_string;
 use function json_decode;
 
@@ -31,6 +33,10 @@ use const JSON_THROW_ON_ERROR;
  * The tree editor: the menus a user may edit, a menu's tree for a site, and
  * saving it. Saving posts the whole tree, which is checked against the menu
  * before anything is stored; problems come back keyed by node ID.
+ *
+ * A shared menu's tree is the same in every site, but each site can give a
+ * node its own title or hide it; the editor sets those for the site it's
+ * showing.
  *
  * @internal
  */
@@ -60,22 +66,22 @@ final class EditorController extends Controller
      */
     public function actionEdit(string $uid, ?string $site = null): Response
     {
-        $menu  = $this->editableMenu($uid);
-        $sites = Craft::$app->getSites();
-        $shown = null === $site ? $sites->getPrimarySite() : $sites->getSiteByHandle($site);
-
-        if (null === $shown) {
-            throw new NotFoundHttpException('Site not found.');
-        }
-
+        $menu   = EditableMenus::find($uid);
+        $shown  = EditableMenus::site($site);
         $siteId = (int) $shown->id;
+        $sites  = Craft::$app->getSites();
+
         $this->view->registerAssetBundle(EditorAsset::class);
 
         return $this->renderTemplate('p-nav/_editor/edit', [
             'menu'    => $menu,
             'site'    => $shown,
-            'sites'   => $menu->rules->isShared() ? [] : $sites->getEditableSites(),
-            'payload' => Services::editorPayload()->for($menu, Services::nav()->tree($menu, $siteId), $siteId),
+            'sites'   => $sites->getEditableSites(),
+            'payload' => Services::editorPayload()->for(
+                $menu,
+                Services::nav()->tree($menu, $siteId),
+                new EditorSite($siteId, (string) $shown->uid, $shown->name, count($sites->getAllSites()) > 1),
+            ),
         ]);
     }
 
@@ -90,6 +96,8 @@ final class EditorController extends Controller
     /**
      * @throws BadRequestHttpException When the request doesn't accept JSON or the tree isn't JSON.
      * @throws ForbiddenHttpException When the user can't edit the menu.
+     * @throws InvalidTreeException When a stored version can't be read.
+     * @throws JsonException Never: trees hold only strings, numbers and nulls.
      * @throws MethodNotAllowedHttpException When the request isn't a POST.
      * @throws NotFoundHttpException When the menu doesn't exist.
      * @throws SiteNotFoundException When no site is posted and there is no primary site.
@@ -100,7 +108,7 @@ final class EditorController extends Controller
         $this->requireAcceptsJson();
 
         $request = $this->request;
-        $menu    = $this->editableMenu(Read::string($request->getBodyParam('menuId')));
+        $menu    = EditableMenus::find(Read::string($request->getBodyParam('menuId')));
         $siteId  = Read::int($request->getBodyParam('siteId')) ?? (int) Craft::$app->getSites()->getPrimarySite()->id;
         $check   = TreeCheck::of(self::treeData($request->getBodyParam('tree')), $menu);
         $tree    = $check->tree;
@@ -112,23 +120,8 @@ final class EditorController extends Controller
             ]);
         }
 
-        Services::nav()->save($menu, $siteId, $tree);
+        Services::nav()->save($menu, $siteId, $tree, Services::userId());
 
         return $this->asSuccess(Craft::t('p-nav', message: 'Menu saved.'), ['tree' => $tree->toArray()]);
-    }
-
-    /**
-     * @throws ForbiddenHttpException When the user can't edit the menu.
-     * @throws NotFoundHttpException When the menu doesn't exist.
-     */
-    private function editableMenu(string $uid): Menu
-    {
-        $menu = Services::menus()->all()->byUid($uid) ?? throw new NotFoundHttpException('Menu not found.');
-
-        if (! Permissions::canEdit(Craft::$app->getUser()->getIdentity(), $menu)) {
-            throw new ForbiddenHttpException('You can’t edit this menu.');
-        }
-
-        return $menu;
     }
 }

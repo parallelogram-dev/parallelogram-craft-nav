@@ -56,7 +56,8 @@ final readonly class TreePorter
      *
      * @return list<string> What was imported and what was skipped, one line each.
      *
-     * @throws InvalidTreeException When the file or a tree in it can't be read.
+     * @throws InvalidTreeException When the file, a tree in it or a saved version can't be read.
+     * @throws JsonException Never: trees hold only strings, numbers and nulls.
      */
     public function import(string $json): array
     {
@@ -80,6 +81,10 @@ final readonly class TreePorter
         return $report;
     }
 
+    /**
+     * @throws InvalidTreeException When a saved version can't be read.
+     * @throws JsonException Never: trees hold only strings, numbers and nulls.
+     */
     private function importOne(Menu $menu, string $site, Tree $tree): string
     {
         $shared = $menu->rules->isShared();

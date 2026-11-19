@@ -82,6 +82,7 @@ final class NodeReader
                 Link::fromArray($source['link'] ?? null),
                 AutoChildren::fromArray($source['auto'] ?? null),
                 self::attributes($source['attributes'] ?? null),
+                SiteOverride::mapFrom($source['sites'] ?? null),
             ),
             $children,
         );

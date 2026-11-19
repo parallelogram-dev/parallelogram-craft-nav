@@ -7,11 +7,13 @@ namespace parallelogram\nav\test\Craft;
 use Craft;
 use craft\console\Request as ConsoleRequest;
 use craft\elements\Entry;
+use craft\elements\User;
 use craft\web\Request;
 use Override;
 use parallelogram\nav\active\NavNode;
 use parallelogram\nav\active\PageContext;
 use parallelogram\nav\craft\Services;
+use parallelogram\nav\editor\EditorSite;
 use parallelogram\nav\events\ModifyActiveEvent;
 use parallelogram\nav\menus\Menu;
 use parallelogram\nav\menus\MenuRules;
@@ -89,7 +91,7 @@ final class ServicesTest extends TestCase
         $payload = Services::editorPayload()->for(
             $menu,
             new Tree([NodeFactory::entry('a', entryId: (int) $entry->id)]),
-            siteId: 1,
+            new EditorSite(1),
         );
 
         $id = (int) $entry->id;
@@ -183,6 +185,22 @@ final class ServicesTest extends TestCase
     public function sharesCraftsCache(): void
     {
         static::assertSame(Craft::$app->getCache(), Services::cache());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function tellsWhoIsSignedInForTheVersionsTheySave(): void
+    {
+        $user = User::find()->admin(true)->one();
+        Craft::$app->getUser()->setIdentity(null);
+        $nobody = Services::userId();
+        Craft::$app->getUser()->setIdentity($user instanceof User ? $user : null);
+        $admin = Services::userId();
+        Craft::$app->getUser()->setIdentity(null);
+
+        static::assertSame([null, $user instanceof User ? $user->id : null], [$nobody, $admin]);
     }
 
     /**

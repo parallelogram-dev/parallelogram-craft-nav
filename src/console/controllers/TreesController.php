@@ -63,6 +63,8 @@ final class TreesController extends Controller
 
     /**
      * Saves the trees in an export file, matching menus and sites by handle.
+     *
+     * @throws JsonException Never: trees hold only strings, numbers and nulls.
      */
     public function actionImport(string $file): int
     {

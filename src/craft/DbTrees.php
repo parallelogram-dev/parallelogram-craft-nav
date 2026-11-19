@@ -24,12 +24,15 @@ final readonly class DbTrees implements TreeStoreInterface
     public const string TABLE = '{{%pnav_trees}}';
 
     /**
+     * Forgets the menu's trees and their saved versions.
+     *
      * @throws Exception When the rows can't be deleted.
      */
     #[Override]
     public function forget(string $menuUid): void
     {
         Db::delete(self::TABLE, ['menuUid' => $menuUid]);
+        Db::delete(DbVersions::TABLE, ['menuUid' => $menuUid]);
     }
 
     #[Override]

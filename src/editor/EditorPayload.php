@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace parallelogram\nav\editor;
 
 use parallelogram\nav\menus\Menu;
-use parallelogram\nav\resolve\ElementLookupInterface;
-use parallelogram\nav\tree\ElementRef;
-use parallelogram\nav\tree\Node;
+use parallelogram\nav\resolve\ElementStatusLookupInterface;
 use parallelogram\nav\tree\Tree;
 
 /**
  * What the control panel tree editor starts from: the menu's rules, the
- * stored tree, the live titles of the elements it links to (shown where a
- * node has no title of its own), and the element types editors can link.
+ * stored tree, the titles of the elements it names (shown where a node has
+ * no title of its own), which of them won't show on the front end and why
+ * ({@see TreeElements}), the element types editors can link, and, for a
+ * shared menu, the site whose titles and hiding are being edited.
  *
  * @api
  */
@@ -23,57 +23,30 @@ final readonly class EditorPayload
      * @param list<ElementType> $types
      */
     public function __construct(
-        private ElementLookupInterface $lookup,
+        private ElementStatusLookupInterface $lookup,
         private array $types,
     ) {}
 
     /**
-     * Every element the tree names: linked elements and the entries child
-     * entries come from.
+     * @param EditorSite $site The site shown, and whether editors set its own titles and hiding.
      *
-     * @param list<Node> $nodes
-     * @param list<ElementRef> $refs
-     */
-    private static function collect(array $nodes, array &$refs): void
-    {
-        foreach ($nodes as $node) {
-            $link = $node->details->link?->element();
-            $auto = $node->details->auto;
-
-            if (null !== $link) {
-                $refs[] = $link;
-            }
-
-            if (null !== $auto) {
-                $refs[] = new ElementRef('entry', $auto->entryId);
-            }
-
-            self::collect($node->children, $refs);
-        }
-    }
-
-    /**
      * @return array{
      *     menu: array{uid: string, name: string, maxDepth: int|null, shared: bool},
      *     siteId: int,
+     *     site: array{uid: string, name: string, overrides: bool},
      *     kinds: list<array{value: string, label: string}>,
      *     types: list<array{refHandle: string, class: string, label: string}>,
+     *     keys: array<string, string>,
      *     titles: array<string, string>,
+     *     statuses: array<string, string>,
+     *     statusLabels: array<string, string>,
      *     tree: list<array<string, mixed>>,
      * }
      */
-    public function for(Menu $menu, Tree $tree, int $siteId): array
+    public function for(Menu $menu, Tree $tree, EditorSite $site): array
     {
-        $refs   = [];
-        $titles = [];
-
-        self::collect($tree->nodes, $refs);
-
-        foreach ($this->lookup->find($refs, $siteId) as $key => $element) {
-            $titles[$key] = $element->title;
-        }
-
-        $kinds = [];
+        $elements = TreeElements::of($tree, $site->id, $this->lookup);
+        $kinds    = [];
 
         foreach ($menu->rules->kinds as $kind) {
             $kinds[] = ['value' => $kind->value, 'label' => $kind->label()];
@@ -86,17 +59,25 @@ final readonly class EditorPayload
         }
 
         return [
-            'menu'   => [
+            'menu'         => [
                 'uid'      => $menu->uid,
                 'name'     => $menu->name,
                 'maxDepth' => $menu->rules->maxDepth,
                 'shared'   => $menu->rules->isShared(),
             ],
-            'siteId' => $siteId,
-            'kinds'  => $kinds,
-            'types'  => $types,
-            'titles' => $titles,
-            'tree'   => $tree->toArray(),
+            'siteId'       => $site->id,
+            'site'         => [
+                'uid'       => $site->uid,
+                'name'      => $site->name,
+                'overrides' => $menu->rules->isShared() && $site->overrides,
+            ],
+            'kinds'        => $kinds,
+            'types'        => $types,
+            'keys'         => $elements->keys,
+            'titles'       => $elements->titles,
+            'statuses'     => $elements->statuses,
+            'statusLabels' => TreeElements::statusLabels(),
+            'tree'         => $tree->toArray(),
         ];
     }
 }

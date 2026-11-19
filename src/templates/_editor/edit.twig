@@ -6,6 +6,7 @@
 {% set linkKinds = ['element', 'url', 'email', 'phone'] %}
 
 {% block actionButton %}
+    <a class="btn" href="{{ cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ site.handle) }}">{{ 'History'|t('p-nav') }}</a>
     <button type="button" class="btn submit" data-p-nav-save>{{ 'Save'|t('app') }}</button>
 {% endblock %}
 
@@ -16,8 +17,11 @@
                 <a class="btn small{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-nav/editor/' ~ menu.uid ~ '/' ~ other.handle) }}"{% if other.id == site.id %} aria-current="page"{% endif %}>{{ other.name }}</a>
             {% endfor %}
         </nav>
-    {% elseif menu.rules.isShared() %}
-        <p class="light">{{ 'Every site shares this tree. Element links resolve in each site, with titles shown here from {site}.'|t('p-nav', { site: site.name }) }}</p>
+    {% endif %}
+    {% if menu.rules.isShared() %}
+        <p class="light">{{ payload.site.overrides
+            ? 'Every site shares this tree. Moving, adding and removing items changes every site; titles and hiding set below apply to {site} only.'|t('p-nav', { site: site.name })
+            : 'Every site shares this tree. Element links resolve in each site, with titles shown here from {site}.'|t('p-nav', { site: site.name }) }}</p>
     {% endif %}
 
     <div class="p-nav-editor" data-p-nav-editor data-payload="{{ payload|json_encode }}">
@@ -47,6 +51,19 @@
                 id: 'p-nav-title',
                 name: 'title',
             }) }}
+
+            {% if payload.site.overrides %}
+                <fieldset data-p-nav-site-fields>
+                    <legend class="h3">{{ 'On {site}'|t('p-nav', { site: site.name }) }}</legend>
+                    {{ forms.textField({
+                        label: 'Title on {site}'|t('p-nav', { site: site.name }),
+                        instructions: 'Leave blank to use the title above.'|t('p-nav'),
+                        id: 'p-nav-site-title',
+                        name: 'siteTitle',
+                    }) }}
+                    {{ forms.checkboxField({ label: 'Hide on {site}, with everything below it'|t('p-nav', { site: site.name }), id: 'p-nav-site-hidden', name: 'siteHidden', value: '1' }) }}
+                </fieldset>
+            {% endif %}
 
             <div data-p-nav-kinds="element">
                 {{ forms.selectField({

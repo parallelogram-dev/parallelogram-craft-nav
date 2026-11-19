@@ -17,6 +17,7 @@ use parallelogram\nav\tree\Node;
 use parallelogram\nav\tree\NodeChecks;
 use parallelogram\nav\tree\NodeDetails;
 use parallelogram\nav\tree\NodeReader;
+use parallelogram\nav\tree\SiteOverride;
 use parallelogram\nav\tree\Tree;
 use parallelogram\nav\tree\TreeProblem;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -41,6 +42,7 @@ use Throwable;
 #[UsesClass(NodeChecks::class)]
 #[UsesClass(NodeDetails::class)]
 #[UsesClass(NodeReader::class)]
+#[UsesClass(SiteOverride::class)]
 #[UsesClass(Read::class)]
 #[Group('unit')]
 final class TreeTest extends TestCase

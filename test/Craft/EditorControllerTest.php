@@ -81,6 +81,43 @@ final class EditorControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function flagsLinksThatWontShowAndLinksToTheHistory(): void
+    {
+        $menu = self::menu();
+        $id   = (int) $this->makePage('Draft', enabled: false)->id;
+        Services::nav()->save($menu, siteId: 1, tree: new Tree([NodeFactory::entry('a', entryId: $id)]));
+
+        $html = $this->render($this->get('p-nav/editor/edit', ['uid' => self::MAIN]));
+
+        static::assertSame(
+            [true, true],
+            [
+                str_contains($html, "&quot;statuses&quot;:{&quot;entry:{$id}&quot;:&quot;disabled&quot;}"),
+                str_contains($html, 'p-nav/history/' . self::MAIN . '/default'),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function keepsAVersionNamingWhoSavedIt(): void
+    {
+        $menu = self::menu();
+
+        $this->save(['menuId' => self::MAIN, 'tree' => [NodeFactory::url('a', url: '/')->toArray()]]);
+
+        static::assertSame(
+            Craft::$app->getUser()->getId(),
+            Services::nav()->versions($menu, siteId: 1)[0]->saved->userId ?? null,
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function letsAUserEditAMenuTheyAreGranted(): void
     {
         $menu                = self::menu();

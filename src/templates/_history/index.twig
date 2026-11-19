@@ -1,0 +1,55 @@
+{% extends '_layouts/cp' %}
+
+{% set title = 'History of “{menu}”'|t('p-nav', { menu: menu.name }) %}
+{% set crumbs = [
+    { label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') },
+    { label: menu.name, url: cpUrl('p-nav/editor/' ~ menu.uid ~ '/' ~ site.handle) },
+] %}
+
+{% block content %}
+    {% if sites|length > 1 %}
+        <nav class="p-nav-sites" aria-label="{{ 'Sites'|t('p-nav') }}">
+            {% for other in sites %}
+                <a class="btn small{{ other.id == site.id ? ' active' }}" href="{{ cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ other.handle) }}"{% if other.id == site.id %} aria-current="page"{% endif %}>{{ other.name }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+
+    {% if rows is empty %}
+        <p>{{ 'No saved versions yet.'|t('p-nav') }}</p>
+    {% else %}
+        <p class="light">{{ 'The latest {count} saves are kept. Restoring one saves it as a new version.'|t('p-nav', { count: 20 }) }}</p>
+        <table class="data fullwidth p-nav-history">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'Saved'|t('p-nav') }}</th>
+                    <th scope="col">{{ 'By'|t('p-nav') }}</th>
+                    <th scope="col">{{ 'Items'|t('p-nav') }}</th>
+                    <th scope="col"><span class="visually-hidden">{{ 'Actions'|t('p-nav') }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td>{{ row.date|datetime('short') }}{% if loop.first %} <span class="light">({{ 'current'|t('p-nav') }})</span>{% endif %}</td>
+                        <td>{{ row.author }}</td>
+                        <td>{{ row.count }}</td>
+                        <td class="p-nav-history__actions">
+                            <a class="btn small" href="{{ cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ site.handle ~ '/version/' ~ row.id) }}">{{ 'Preview'|t('p-nav') }}</a>
+                            {% if not loop.first %}
+                                <form method="post" class="inline">
+                                    {{ csrfInput() }}
+                                    {{ actionInput('p-nav/history/restore') }}
+                                    {{ hiddenInput('menuId', menu.uid) }}
+                                    {{ hiddenInput('site', site.handle) }}
+                                    {{ hiddenInput('versionId', row.id) }}
+                                    <button type="submit" class="btn small">{{ 'Restore'|t('p-nav') }}</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

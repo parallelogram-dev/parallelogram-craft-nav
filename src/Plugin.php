@@ -50,12 +50,15 @@ final class Plugin extends BasePlugin
 
     public static function registerCpRoutes(RegisterUrlRulesEvent $event): void
     {
-        $event->rules['p-nav']                                    = 'p-nav/editor/index';
-        $event->rules['p-nav/editor/<uid:{uid}>']                 = 'p-nav/editor/edit';
-        $event->rules['p-nav/editor/<uid:{uid}>/<site:{handle}>'] = 'p-nav/editor/edit';
-        $event->rules['p-nav/menus']                              = 'p-nav/menus/index';
-        $event->rules['p-nav/menus/new']                          = 'p-nav/menus/edit';
-        $event->rules['p-nav/menus/<uid:{uid}>']                  = 'p-nav/menus/edit';
+        $event->rules['p-nav']                                                             = 'p-nav/editor/index';
+        $event->rules['p-nav/editor/<uid:{uid}>']                                          = 'p-nav/editor/edit';
+        $event->rules['p-nav/editor/<uid:{uid}>/<site:{handle}>']                          = 'p-nav/editor/edit';
+        $event->rules['p-nav/history/<uid:{uid}>']                                         = 'p-nav/history/index';
+        $event->rules['p-nav/history/<uid:{uid}>/<site:{handle}>']                         = 'p-nav/history/index';
+        $event->rules['p-nav/history/<uid:{uid}>/<site:{handle}>/version/<versionId:\d+>'] = 'p-nav/history/view';
+        $event->rules['p-nav/menus']                                                       = 'p-nav/menus/index';
+        $event->rules['p-nav/menus/new']                                                   = 'p-nav/menus/edit';
+        $event->rules['p-nav/menus/<uid:{uid}>']                                           = 'p-nav/menus/edit';
     }
 
     #[Override]

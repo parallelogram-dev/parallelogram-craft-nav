@@ -9,13 +9,10 @@ use craft\services\Elements;
 use Override;
 use parallelogram\nav\resolve\ElementLookupInterface;
 use parallelogram\nav\resolve\LinkedElement;
-use parallelogram\nav\tree\ElementRef;
 
 use function array_keys;
-use function array_values;
 use function is_array;
 use function is_string;
-use function is_subclass_of;
 
 /**
  * Loads linked elements with one query per element type, in the site the
@@ -27,9 +24,12 @@ use function is_subclass_of;
  */
 final readonly class CraftElementLookup implements ElementLookupInterface
 {
-    public function __construct(
-        private Elements $elements,
-    ) {}
+    private ElementLoader $loader;
+
+    public function __construct(Elements $elements)
+    {
+        $this->loader = new ElementLoader($elements);
+    }
 
     public static function element(mixed $value): ?ElementInterface
     {
@@ -72,24 +72,10 @@ final readonly class CraftElementLookup implements ElementLookupInterface
     #[Override]
     public function find(array $refs, int $siteId): array
     {
-        $ids = [];
-
-        foreach ($refs as $ref) {
-            $ids[$ref->refHandle][$ref->id] = $ref->id;
-        }
-
         $found = [];
 
-        foreach ($ids as $refHandle => $set) {
-            $type = $this->elements->getElementTypeByRefHandle($refHandle);
-
-            if (! is_string($type) || ! is_subclass_of($type, ElementInterface::class)) {
-                continue;
-            }
-
-            foreach (self::elements($type::find()->id(array_values($set))->siteId($siteId)->all()) as $element) {
-                $found[(new ElementRef($refHandle, (int) $element->id))->key()] = self::linked($element);
-            }
+        foreach ($this->loader->load($refs, $siteId) as $key => $element) {
+            $found[$key] = self::linked($element);
         }
 
         return $found;

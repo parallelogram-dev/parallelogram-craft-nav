@@ -14,6 +14,7 @@ use parallelogram\nav\tree\Node;
 use parallelogram\nav\tree\NodeChecks;
 use parallelogram\nav\tree\NodeDetails;
 use parallelogram\nav\tree\NodeReader;
+use parallelogram\nav\tree\SiteOverride;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -34,6 +35,7 @@ use Throwable;
 #[UsesClass(Link::class)]
 #[UsesClass(NodeChecks::class)]
 #[UsesClass(Read::class)]
+#[UsesClass(SiteOverride::class)]
 #[Group('unit')]
 final class NodeReaderTest extends TestCase
 {
@@ -55,6 +57,29 @@ final class NodeReaderTest extends TestCase
                 'Node “b”: its link doesn’t suit its kind.',
             ],
         ];
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function keepsPerSiteTitlesAndHidingThroughARoundTrip(): void
+    {
+        $stored = [
+            'id'         => 'a',
+            'kind'       => 'heading',
+            'title'      => 'Shop',
+            'link'       => null,
+            'auto'       => null,
+            'attributes' => [],
+            'sites'      => [
+                'site-fr' => ['title' => 'Boutique', 'hidden' => false],
+                'site-de' => ['title' => '', 'hidden' => true],
+            ],
+            'children'   => [],
+        ];
+
+        static::assertSame($stored, NodeReader::read($stored)->toArray());
     }
 
     /**
@@ -132,5 +157,20 @@ final class NodeReaderTest extends TestCase
         $this->expectExceptionMessage($message);
 
         NodeReader::read($data);
+    }
+
+    #[Test]
+    public function takesASitesTitleWhenItHasOneAndDropsTheOverrides(): void
+    {
+        $details = new NodeDetails('Shop', sites: ['site-fr' => new SiteOverride('Boutique')]);
+
+        static::assertEquals(
+            [new NodeDetails('Boutique'), new NodeDetails('Shop'), new NodeDetails('Shop')],
+            [
+                $details->forSite(new SiteOverride('Boutique')),
+                $details->forSite(new SiteOverride(hidden: true)),
+                $details->forSite(null),
+            ],
+        );
     }
 }

@@ -18,7 +18,7 @@ Admins create menus under **Menus → Menu settings** in the control panel (wher
 - **Levels**: how deep the tree may go, or any depth.
 - **Kinds of node** editors may add.
 
-Menus are stored under `pNav.menus` in project config. Deleting a menu deletes its trees.
+Menus are stored under `pNav.menus` in project config. Deleting a menu deletes its trees and their saved versions.
 
 ## Nodes
 
@@ -33,7 +33,7 @@ Menus are stored under `pNav.menus` in project config. Deleting a menu deletes i
 
 Links are stored in the value format of Craft's own Link field (`{"type": "entry", "value": "{entry:12@1:url}"}`), with the Link field's URL suffix, target, title, class, rel and ARIA label. Any node can also carry free key/value attributes.
 
-Disabled, expired and deleted elements are left out on the front end, along with any nodes below them.
+Disabled, expired, not-yet-live and deleted elements are left out on the front end, along with any nodes below them. The editor still shows those nodes, with a badge saying why they won't show (**Disabled**, **Expired**, **Not live yet** or **Missing**), so an editor can fix or remove them. A missing element stays a broken placeholder until it's fixed.
 
 ## Editing a menu
 
@@ -42,11 +42,12 @@ Disabled, expired and deleted elements are left out on the front end, along with
 - **Moving items:** drag an item by its grip to reorder it or to nest it under another, or use its buttons to move it up, down, out a level or in a level. An item can't be dropped inside itself or deeper than the menu's levels allow. The engine's own keyboard dragging also works: Tab to a grip, then Space, the arrow keys and Space again.
 - **Adding and editing:** choose a kind of item and **Add item**, or **Edit** an existing one. Element links and child entries use Craft's element chooser. A title left blank shows the linked element's live title, which appears as the placeholder.
 - **Saving:** **Save** (or Cmd/Ctrl+S) sends the whole tree. It's checked against the menu before anything is stored, and any problems are shown beside the items they're about. Leaving the page with unsaved changes asks first.
-- **Sites:** an independent menu has a tree per site, with a site switcher above it. A shared menu has one tree for every site; titles in the editor come from the primary site.
+- **Sites:** an independent menu has a tree per site, with a site switcher above it. A shared menu has one tree for every site, and the switcher picks which site's titles are shown. When there's more than one site, a shared menu's items also have a **Title on {site}** and **Hide on {site}** for the site being shown. Moving, adding and removing items changes every site, from whichever site you're on; only titles and hiding are per site. Hiding an item hides everything below it.
+- **History:** **History** lists the menu's latest 20 saves for the site (or for the whole shared menu), with who saved each and when. **Preview** shows a saved tree without changing anything, and **Restore** saves it as the menu's tree again, as a new version. A restore that no longer fits the menu (after its levels or kinds have changed) is refused with the reason. Saving a tree that's the same as the latest version doesn't add another.
 
 ### Permissions
 
-Each menu gets an **Edit “{menu}”** permission (`p-nav:edit:{menuUid}`) under **Parallelogram Nav** in user and group permissions. Admins can edit every menu. Creating, changing and deleting menus themselves stays with admins, under **Menu settings**.
+Each menu gets an **Edit “{menu}”** permission (`p-nav:edit:{menuUid}`) under **Parallelogram Nav** in user and group permissions. It covers editing the tree, its per-site titles and hiding, its history and restoring a version. Admins can edit every menu. Creating, changing and deleting menus themselves stays with admins, under **Menu settings**.
 
 ## Templates
 
@@ -134,7 +135,7 @@ php craft p-nav/trees/export --menu=mainMenu
 php craft p-nav/trees/import trees.json
 ```
 
-Exports are keyed by menu handle, then by site handle, with `*` for a shared menu's single tree. Imports match menus and sites by handle and report anything they skip: menus or sites that aren't there, a site mode that doesn't match, or a tree that doesn't fit its menu.
+Exports are keyed by menu handle, then by site handle, with `*` for a shared menu's single tree. A shared menu's per-site titles and hiding travel with it, keyed by site UID (which project config keeps the same in every environment). Each import that changes a tree is kept as a version, with no user. Imports match menus and sites by handle and report anything they skip: menus or sites that aren't there, a site mode that doesn't match, or a tree that doesn't fit its menu.
 
 ## Settings
 

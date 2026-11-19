@@ -39,12 +39,15 @@ final class PluginTest extends TestCase
 
         static::assertSame(
             [
-                'p-nav'                                    => 'p-nav/editor/index',
-                'p-nav/editor/<uid:{uid}>'                 => 'p-nav/editor/edit',
-                'p-nav/editor/<uid:{uid}>/<site:{handle}>' => 'p-nav/editor/edit',
-                'p-nav/menus'                              => 'p-nav/menus/index',
-                'p-nav/menus/new'                          => 'p-nav/menus/edit',
-                'p-nav/menus/<uid:{uid}>'                  => 'p-nav/menus/edit',
+                'p-nav'                                                             => 'p-nav/editor/index',
+                'p-nav/editor/<uid:{uid}>'                                          => 'p-nav/editor/edit',
+                'p-nav/editor/<uid:{uid}>/<site:{handle}>'                          => 'p-nav/editor/edit',
+                'p-nav/history/<uid:{uid}>'                                         => 'p-nav/history/index',
+                'p-nav/history/<uid:{uid}>/<site:{handle}>'                         => 'p-nav/history/index',
+                'p-nav/history/<uid:{uid}>/<site:{handle}>/version/<versionId:\d+>' => 'p-nav/history/view',
+                'p-nav/menus'                                                       => 'p-nav/menus/index',
+                'p-nav/menus/new'                                                   => 'p-nav/menus/edit',
+                'p-nav/menus/<uid:{uid}>'                                           => 'p-nav/menus/edit',
             ],
             $event->rules,
         );

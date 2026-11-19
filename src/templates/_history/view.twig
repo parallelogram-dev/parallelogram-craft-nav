@@ -1,0 +1,45 @@
+{% extends '_layouts/cp' %}
+
+{% set title = 'Version saved {date}'|t('p-nav', { date: version.saved.date|datetime('short') }) %}
+{% set crumbs = [
+    { label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') },
+    { label: menu.name, url: cpUrl('p-nav/editor/' ~ menu.uid ~ '/' ~ site.handle) },
+    { label: 'History'|t('p-nav'), url: cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ site.handle) },
+] %}
+
+{% macro nodes(nodes, payload) %}
+    <ol class="p-nav-preview">
+        {% for node in nodes %}
+            {% set ref = node.link.value ?? '' %}
+            {% set key = payload.keys[node.id] ?? null %}
+            {% set override = node.sites[payload.site.uid] ?? null %}
+            {% set status = key ? payload.statuses[key] ?? null : null %}
+            <li>
+                <span class="p-nav-preview__title">{{ (override.title ?? '') ?: (node.title ?: (key ? payload.titles[key] ?? ref : ref)) }}</span>
+                <span class="light">{{ (payload.kinds|filter(kind => kind.value == node.kind)|first).label ?? node.kind }}</span>
+                {% if status %}<span class="p-nav-badge p-nav-badge--{{ status }}">{{ payload.statusLabels[status]|t('p-nav') }}</span>{% endif %}
+                {% if override.hidden ?? false %}<span class="p-nav-badge">{{ 'Hidden on {site}'|t('p-nav', { site: payload.site.name }) }}</span>{% endif %}
+                {% if node.children is not empty %}{{ _self.nodes(node.children, payload) }}{% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+{% endmacro %}
+
+{% block content %}
+    <p class="light">{{ 'Saved by {author}. This is how the tree was stored; nothing here changes the menu until you restore it.'|t('p-nav', { author: author }) }}</p>
+
+    {% if payload.tree is empty %}
+        <p>{{ 'This version has no items.'|t('p-nav') }}</p>
+    {% else %}
+        {{ _self.nodes(payload.tree, payload) }}
+    {% endif %}
+
+    <form method="post">
+        {{ csrfInput() }}
+        {{ actionInput('p-nav/history/restore') }}
+        {{ hiddenInput('menuId', menu.uid) }}
+        {{ hiddenInput('site', site.handle) }}
+        {{ hiddenInput('versionId', version.id) }}
+        <button type="submit" class="btn submit">{{ 'Restore this version'|t('p-nav') }}</button>
+    </form>
+{% endblock %}

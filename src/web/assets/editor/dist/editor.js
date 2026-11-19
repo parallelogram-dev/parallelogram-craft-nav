@@ -7,6 +7,11 @@
  * itself or deeper than the menu allows; buttons move, indent and outdent
  * items from the keyboard. Saving posts the whole tree, and the server
  * checks it against the menu and answers with problems keyed by node ID.
+ *
+ * Items whose element won't show on the front end (disabled, expired, not
+ * live yet, or missing) carry a warning badge. In a shared menu with more
+ * than one site, the dialog also sets the shown site's own title and whether
+ * it hides the item, kept in the node's `sites` map under the site's UID.
  */
 import { Sortable } from './vendor/parallelogram-js/draggable.js';
 
@@ -50,6 +55,8 @@ function start(editor) {
   const payload = JSON.parse(editor.dataset.payload);
   const maxDepth = payload.menu.maxDepth;
   const titles = { ...payload.titles };
+  const statuses = { ...payload.statuses };
+  const site = payload.site;
   const kindLabels = Object.fromEntries(payload.kinds.map(kind => [kind.value, kind.label]));
   const tree = editor.querySelector(LIST);
   const empty = editor.querySelector('[data-p-nav-empty]');
@@ -94,8 +101,16 @@ function start(editor) {
     return JSON.parse(item.dataset.node);
   }
 
+  function override(node) {
+    return site.overrides ? node.sites?.[site.uid] ?? null : null;
+  }
+
+  function keyOf(node) {
+    return node.kind === 'autoChildren' ? `entry:${node.auto?.entryId}` : elementKey(node.link);
+  }
+
   function label(node) {
-    const title = node.title?.trim();
+    const title = override(node)?.title?.trim() || node.title?.trim();
 
     if (title) {
       return title;
@@ -127,11 +142,34 @@ function start(editor) {
     return element;
   }
 
+  function badges(node) {
+    const list = [];
+    const status = statuses[keyOf(node)];
+
+    if (status) {
+      list.push([status, t(payload.statusLabels[status] ?? status)]);
+    }
+
+    if (override(node)?.hidden) {
+      list.push(['hidden', t('Hidden on {site}', { site: site.name })]);
+    }
+
+    return list;
+  }
+
   function show(item) {
     const node = nodeOf(item);
     const name = label(node);
+    const flags = item.querySelector(':scope > .p-nav-node__row .p-nav-node__badges');
     item.querySelector('.p-nav-node__title').textContent = name;
     item.querySelector('.p-nav-node__kind').textContent = kindLabels[node.kind] ?? node.kind;
+    flags.replaceChildren(...badges(node).map(([kind, text]) => {
+      const badge = document.createElement('span');
+      badge.className = `p-nav-badge p-nav-badge--${kind}`;
+      badge.textContent = text;
+      return badge;
+    }));
+    item.classList.toggle('is-hidden-here', Boolean(override(node)?.hidden));
     item.querySelectorAll(':scope > .p-nav-node__row [data-action]').forEach(control => {
       control.setAttribute('aria-label', `${control.dataset.label} ${name}`);
     });
@@ -143,6 +181,7 @@ function start(editor) {
     const grip = document.createElement('span');
     const text = document.createElement('span');
     const kind = document.createElement('span');
+    const flags = document.createElement('span');
     const actions = document.createElement('span');
     const errors = document.createElement('ul');
     const { children = [], ...data } = node;
@@ -156,6 +195,7 @@ function start(editor) {
     grip.setAttribute('aria-hidden', 'true');
     text.className = 'p-nav-node__title';
     kind.className = 'p-nav-node__kind light';
+    flags.className = 'p-nav-node__badges';
     actions.className = 'p-nav-node__actions';
     errors.className = 'errors';
     errors.hidden = true;
@@ -173,7 +213,7 @@ function start(editor) {
       actions.append(control);
     }
 
-    row.append(grip, text, kind, actions);
+    row.append(grip, text, kind, flags, actions);
     item.append(row, errors);
 
     if (data.kind !== 'autoChildren') {
@@ -270,6 +310,7 @@ function start(editor) {
 
         const ref = { refHandle, id: Number(element.id) };
         titles[`${refHandle}:${element.id}`] = element.label;
+        delete statuses[`${refHandle}:${element.id}`];
         draft[which === 'auto' ? 'auto' : 'element'] = ref;
         chosen(which === 'auto' ? '[data-p-nav-auto-label]' : '[data-p-nav-element-label]', ref);
 
@@ -312,6 +353,11 @@ function start(editor) {
     field('attributes').value = Object.entries(node.attributes ?? {})
       .map(([name, value]) => `${name}=${value}`)
       .join('\n');
+
+    if (site.overrides) {
+      field('siteTitle').value = override(node)?.title ?? '';
+      field('siteHidden').checked = Boolean(override(node)?.hidden);
+    }
 
     chosen('[data-p-nav-element-label]', draft.element);
     chosen('[data-p-nav-auto-label]', draft.auto);
@@ -376,6 +422,25 @@ function start(editor) {
       ? { entryId: draft.auto.id, depth: Math.max(1, Number.parseInt(field('depth').value, 10) || 1), excludeField: field('excludeField').value.trim() }
       : null;
     node.attributes = attributesFrom(field('attributes').value);
+
+    if (site.overrides) {
+      const sites = { ...(node.sites ?? {}) };
+      const title = field('siteTitle').value.trim();
+      const hidden = field('siteHidden').checked;
+
+      if (title || hidden) {
+        sites[site.uid] = { title, hidden };
+      } else {
+        delete sites[site.uid];
+      }
+
+      if (Object.keys(sites).length) {
+        node.sites = sites;
+      } else {
+        delete node.sites;
+      }
+    }
+
     item.dataset.node = JSON.stringify(node);
     show(item);
     changed();
