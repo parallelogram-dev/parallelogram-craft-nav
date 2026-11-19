@@ -1,6 +1,7 @@
 {% extends '_layouts/cp' %}
 
-{% set title = 'Menus'|t('p-nav') %}
+{% set title = 'Menu settings'|t('p-nav') %}
+{% set crumbs = [{ label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') }] %}
 
 {% block actionButton %}
     {% if not readOnly %}
@@ -23,6 +24,7 @@
                     <th scope="col">{{ 'Handle'|t('p-nav') }}</th>
                     <th scope="col">{{ 'Sites'|t('p-nav') }}</th>
                     <th scope="col">{{ 'Levels'|t('p-nav') }}</th>
+                    <th scope="col"><span class="visually-hidden">{{ 'Items'|t('p-nav') }}</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -38,6 +40,7 @@
                         <td><code>{{ menu.handle }}</code></td>
                         <td>{{ menu.rules.siteMode.label()|t('p-nav') }}</td>
                         <td>{{ menu.rules.maxDepth ?? 'Any'|t('p-nav') }}</td>
+                        <td><a href="{{ cpUrl('p-nav/editor/' ~ menu.uid) }}">{{ 'Edit items'|t('p-nav') }}</a></td>
                     </tr>
                 {% endfor %}
             </tbody>

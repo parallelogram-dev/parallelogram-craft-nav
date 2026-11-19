@@ -17,38 +17,34 @@ use function trim;
  */
 final class NodeReader
 {
+    private const string UNREADABLE = 'Every node needs an ID and a known kind.';
+
     /**
-     * @throws InvalidTreeException When the node is missing something its kind needs.
+     * @throws InvalidTreeException When the node, or a node below it, is missing something its kind needs.
      */
     public static function read(mixed $data): Node
     {
         $source = Read::array($data);
-        $id     = trim(Read::scalar($source['id'] ?? null));
-        $kind   = NodeKind::tryFrom(Read::string($source['kind'] ?? null));
+        $id     = self::id($source);
+        $kind   = self::kind($source, $id);
 
-        if ('' === $id || null === $kind) {
-            throw new InvalidTreeException('Every node needs an ID and a known kind.');
-        }
+        return self::build($id, $kind, $source, array_map(self::read(...), Read::list($source['children'] ?? null)));
+    }
 
-        $node = new Node(
-            $id,
-            $kind,
-            new NodeDetails(
-                trim(Read::string($source['title'] ?? null)),
-                Link::fromArray($source['link'] ?? null),
-                AutoChildren::fromArray($source['auto'] ?? null),
-                self::attributes($source['attributes'] ?? null),
-            ),
-            array_map(self::read(...), Read::list($source['children'] ?? null)),
-        );
+    /**
+     * Reads one node with children that have already been read, so every
+     * node's problem can be collected rather than stopping at the first.
+     *
+     * @param list<Node> $children
+     *
+     * @throws InvalidTreeException When the node is missing something its kind needs.
+     */
+    public static function withChildren(mixed $data, array $children): Node
+    {
+        $source = Read::array($data);
+        $id     = self::id($source);
 
-        $problem = NodeChecks::problem($node);
-
-        if (null !== $problem) {
-            throw new InvalidTreeException("Node “{$id}”: {$problem}");
-        }
-
-        return $node;
+        return self::build($id, self::kind($source, $id), $source, $children);
     }
 
     /**
@@ -68,5 +64,59 @@ final class NodeReader
         }
 
         return $attributes;
+    }
+
+    /**
+     * @param array<array-key, mixed> $source
+     * @param list<Node> $children
+     *
+     * @throws InvalidTreeException When the node is missing something its kind needs.
+     */
+    private static function build(string $id, NodeKind $kind, array $source, array $children): Node
+    {
+        $node = new Node(
+            $id,
+            $kind,
+            new NodeDetails(
+                trim(Read::string($source['title'] ?? null)),
+                Link::fromArray($source['link'] ?? null),
+                AutoChildren::fromArray($source['auto'] ?? null),
+                self::attributes($source['attributes'] ?? null),
+            ),
+            $children,
+        );
+
+        $problem = NodeChecks::problem($node);
+
+        if (null !== $problem) {
+            throw InvalidTreeException::forNode($id, $problem);
+        }
+
+        return $node;
+    }
+
+    /**
+     * @param array<array-key, mixed> $source
+     *
+     * @throws InvalidTreeException When the node has no ID.
+     */
+    private static function id(array $source): string
+    {
+        $id = trim(Read::scalar($source['id'] ?? null));
+
+        return '' === $id ? throw InvalidTreeException::forNode('', problem: self::UNREADABLE) : $id;
+    }
+
+    /**
+     * @param array<array-key, mixed> $source
+     *
+     * @throws InvalidTreeException When the kind isn't one this plugin knows.
+     */
+    private static function kind(array $source, string $id): NodeKind
+    {
+        return (
+            NodeKind::tryFrom(Read::string($source['kind'] ?? null))
+                ?? throw InvalidTreeException::forNode($id, problem: self::UNREADABLE)
+        );
     }
 }

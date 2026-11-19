@@ -18,6 +18,7 @@ use parallelogram\nav\tree\NodeChecks;
 use parallelogram\nav\tree\NodeDetails;
 use parallelogram\nav\tree\NodeReader;
 use parallelogram\nav\tree\Tree;
+use parallelogram\nav\tree\TreeProblem;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,6 +30,7 @@ use Throwable;
  * @internal
  */
 #[CoversClass(Tree::class)]
+#[CoversClass(TreeProblem::class)]
 #[UsesClass(AutoChildren::class)]
 #[UsesClass(ElementRef::class)]
 #[UsesClass(Link::class)]
@@ -85,6 +87,21 @@ final class TreeTest extends TestCase
         static::assertEquals(
             [new ElementRef('entry', 1), new ElementRef('entry', 2), new ElementRef('entry', 3)],
             self::tree()->elements(),
+        );
+    }
+
+    #[Test]
+    public function namesTheNodeEachProblemIsAbout(): void
+    {
+        $menu = new Menu('u', 'main', 'Main', new MenuRules([NodeKind::Element, NodeKind::Url], maxDepth: 2));
+
+        static::assertEquals(
+            [
+                new TreeProblem('c', '“Main” allows 2 level(s); node “c” is on level 3.'),
+                new TreeProblem('d', '“Main” doesn’t allow Heading nodes.'),
+                new TreeProblem('a', 'Node ID “a” is used more than once.'),
+            ],
+            self::tree()->problems($menu),
         );
     }
 

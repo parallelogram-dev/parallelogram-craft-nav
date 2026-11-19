@@ -30,6 +30,7 @@ use Throwable;
 #[CoversClass(NodeDetails::class)]
 #[UsesClass(AutoChildren::class)]
 #[UsesClass(ElementRef::class)]
+#[UsesClass(InvalidTreeException::class)]
 #[UsesClass(Link::class)]
 #[UsesClass(NodeChecks::class)]
 #[UsesClass(Read::class)]
@@ -83,6 +84,21 @@ final class NodeReaderTest extends TestCase
         ];
 
         static::assertSame($data, Node::fromArray($data)->toArray());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function readsANodeWithChildrenAlreadyRead(): void
+    {
+        $child = new Node('b', NodeKind::Heading, new NodeDetails('B'));
+        $node  = NodeReader::withChildren(
+            ['id' => 'a', 'kind' => 'heading', 'title' => 'A', 'children' => [['broken']]],
+            [$child],
+        );
+
+        static::assertEquals(new Node('a', NodeKind::Heading, new NodeDetails('A'), [$child]), $node);
     }
 
     /**

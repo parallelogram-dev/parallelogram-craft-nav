@@ -91,12 +91,28 @@ final readonly class Tree
      */
     public function errors(Menu $menu): array
     {
-        $seen   = [];
         $errors = [];
 
-        $this->check($menu, $this->nodes, level: 1, seen: $seen, errors: $errors);
+        foreach ($this->problems($menu) as $problem) {
+            $errors[] = $problem->message;
+        }
 
         return $errors;
+    }
+
+    /**
+     * The same as {@see errors()}, each with the node it's about.
+     *
+     * @return list<TreeProblem>
+     */
+    public function problems(Menu $menu): array
+    {
+        $seen     = [];
+        $problems = [];
+
+        $this->check($menu, $this->nodes, level: 1, seen: $seen, problems: $problems);
+
+        return $problems;
     }
 
     /**
@@ -124,28 +140,31 @@ final readonly class Tree
     /**
      * @param list<Node> $nodes
      * @param array<string, true> $seen
-     * @param list<string> $errors
+     * @param list<TreeProblem> $problems
      */
-    private function check(Menu $menu, array $nodes, int $level, array &$seen, array &$errors): void
+    private function check(Menu $menu, array $nodes, int $level, array &$seen, array &$problems): void
     {
         foreach ($nodes as $node) {
             if (array_key_exists($node->id, $seen)) {
-                $errors[] = "Node ID “{$node->id}” is used more than once.";
+                $problems[] = new TreeProblem($node->id, "Node ID “{$node->id}” is used more than once.");
             }
 
             $seen[$node->id] = true;
 
             if (! $menu->rules->allows($node->kind)) {
-                $errors[] = "“{$menu->name}” doesn’t allow {$node->kind->label()} nodes.";
+                $problems[] = new TreeProblem($node->id, "“{$menu->name}” doesn’t allow {$node->kind->label()} nodes.");
             }
 
             $maxDepth = $menu->rules->maxDepth;
 
             if (null !== $maxDepth && $level > $maxDepth) {
-                $errors[] = "“{$menu->name}” allows {$maxDepth} level(s); node “{$node->id}” is on level {$level}.";
+                $problems[] = new TreeProblem(
+                    $node->id,
+                    "“{$menu->name}” allows {$maxDepth} level(s); node “{$node->id}” is on level {$level}.",
+                );
             }
 
-            $this->check($menu, $node->children, $level + 1, $seen, $errors);
+            $this->check($menu, $node->children, $level + 1, $seen, $problems);
         }
     }
 }

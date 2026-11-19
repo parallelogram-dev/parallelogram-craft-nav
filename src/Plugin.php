@@ -8,10 +8,12 @@ use Craft;
 use craft\base\Model;
 use craft\base\Plugin as BasePlugin;
 use craft\events\RegisterUrlRulesEvent;
+use craft\services\UserPermissions;
 use craft\web\UrlManager;
 use craft\web\View;
 use Override;
 use parallelogram\craftkit\craft\CraftVariables;
+use parallelogram\nav\craft\Permissions;
 use parallelogram\nav\craft\Services;
 use parallelogram\nav\events\ModifyActiveEvent;
 use parallelogram\nav\models\Settings;
@@ -48,9 +50,12 @@ final class Plugin extends BasePlugin
 
     public static function registerCpRoutes(RegisterUrlRulesEvent $event): void
     {
-        $event->rules['p-nav']                   = 'p-nav/menus/index';
-        $event->rules['p-nav/menus/new']         = 'p-nav/menus/edit';
-        $event->rules['p-nav/menus/<uid:{uid}>'] = 'p-nav/menus/edit';
+        $event->rules['p-nav']                                    = 'p-nav/editor/index';
+        $event->rules['p-nav/editor/<uid:{uid}>']                 = 'p-nav/editor/edit';
+        $event->rules['p-nav/editor/<uid:{uid}>/<site:{handle}>'] = 'p-nav/editor/edit';
+        $event->rules['p-nav/menus']                              = 'p-nav/menus/index';
+        $event->rules['p-nav/menus/new']                          = 'p-nav/menus/edit';
+        $event->rules['p-nav/menus/<uid:{uid}>']                  = 'p-nav/menus/edit';
     }
 
     #[Override]
@@ -60,6 +65,11 @@ final class Plugin extends BasePlugin
 
         Services::menus()->register();
         Event::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, [self::class, 'registerCpRoutes']);
+        Event::on(
+            UserPermissions::class,
+            UserPermissions::EVENT_REGISTER_PERMISSIONS,
+            [Permissions::class, 'register'],
+        );
         CraftVariables::add('pNav', fn(): NavVariable => new NavVariable(Services::navigation($this->getSettings())));
     }
 

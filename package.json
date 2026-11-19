@@ -1,0 +1,13 @@
+{
+  "name": "parallelogram-craft-nav-assets",
+  "private": true,
+  "description": "Pins the ParallelogramJS drag engine copied into the control panel tree editor's assets. The copy is committed; run `npm ci && npm run vendor` only to update it.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/vendor-pjs.mjs"
+  },
+  "devDependencies": {
+    "@parallelogram-js/core": "0.7.29"
+  }
+}

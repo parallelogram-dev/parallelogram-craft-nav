@@ -78,6 +78,25 @@ final class ServicesTest extends TestCase
         static::assertSame([1, 'a'], [count($nodes), $nodes[0]->id ?? null]);
     }
 
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function buildsTheEditorsStartingPoint(): void
+    {
+        $entry   = $this->makePage();
+        $menu    = new Menu(self::MAIN, 'main', 'Main', new MenuRules([NodeKind::Element]));
+        $payload = Services::editorPayload()->for(
+            $menu,
+            new Tree([NodeFactory::entry('a', entryId: (int) $entry->id)]),
+            siteId: 1,
+        );
+
+        $id = (int) $entry->id;
+
+        static::assertSame(["entry:{$id}" => "Entry {$id}"], $payload['titles']);
+    }
+
     #[Test]
     public function keepsTheActiveStateNoModuleChanges(): void
     {

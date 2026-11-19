@@ -1,0 +1,95 @@
+.p-nav-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.p-nav-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 8px;
+}
+
+.p-nav-tree .p-nav-tree {
+  margin-left: 28px;
+  padding-bottom: 2px;
+}
+
+.p-nav-node__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--hairline-color, #e3e5e8);
+  border-radius: var(--small-border-radius, 4px);
+  background: var(--white, #fff);
+}
+
+.p-nav-node.has-errors > .p-nav-node__row {
+  border-color: var(--error-color, #cf1124);
+}
+
+.p-nav-node > .errors {
+  margin: 0 0 4px 28px;
+}
+
+.p-nav-node__grip {
+  flex: none;
+  width: 12px;
+  height: 18px;
+  cursor: grab;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 6px 6px;
+  opacity: 0.5;
+}
+
+.p-nav-node__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-nav-node__kind {
+  flex: none;
+  font-size: 0.85em;
+}
+
+.p-nav-node__actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.p-nav-editor__add {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.p-nav-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 24px;
+  overflow: auto;
+}
+
+.p-nav-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.p-nav-dialog__element {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.p-nav-dialog .buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}

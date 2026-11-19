@@ -2,7 +2,7 @@
 
 Navigation menus for Craft CMS 5. Menus are defined in project config, so they deploy with the code. Their trees are edited per site, active states are worked out per page, and resolved trees are cached with tags so a full-page cache purges the pages that show a menu when anything in it changes.
 
-> **Status:** 0.1.0 in development. This release has menu definitions, tree storage, the resolver, active states, the Twig API, caching and tree export and import. The drag-tree editor, per-site overrides for shared menus, version history and the Verbb Navigation importer come in later phases. Until the editor lands, trees are loaded with `p-nav/trees/import`.
+> **Status:** 0.1.0 in development. This release has menu definitions, tree storage, the resolver, active states, the Twig API, caching, tree export and import, and the control panel tree editor. Per-site overrides for shared menus, version history, dead-link badges in the editor and the Verbb Navigation importer come in later phases.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ Navigation menus for Craft CMS 5. Menus are defined in project config, so they d
 
 ## Menus
 
-Admins create menus under **Navigation** in the control panel (where admin changes are allowed). Each menu has:
+Admins create menus under **Menus → Menu settings** in the control panel (where admin changes are allowed). Each menu has:
 
 - **Name** and **handle**, the handle being what templates use.
 - **Sites**: *shared* (one tree, with links resolved in each site) or *independent* (a separate tree per site).
@@ -34,6 +34,19 @@ Menus are stored under `pNav.menus` in project config. Deleting a menu deletes i
 Links are stored in the value format of Craft's own Link field (`{"type": "entry", "value": "{entry:12@1:url}"}`), with the Link field's URL suffix, target, title, class, rel and ARIA label. Any node can also carry free key/value attributes.
 
 Disabled, expired and deleted elements are left out on the front end, along with any nodes below them.
+
+## Editing a menu
+
+**Menus** in the control panel lists the menus you may edit. Each opens the tree editor:
+
+- **Moving items:** drag an item by its grip to reorder it or to nest it under another, or use its buttons to move it up, down, out a level or in a level. An item can't be dropped inside itself or deeper than the menu's levels allow. The engine's own keyboard dragging also works: Tab to a grip, then Space, the arrow keys and Space again.
+- **Adding and editing:** choose a kind of item and **Add item**, or **Edit** an existing one. Element links and child entries use Craft's element chooser. A title left blank shows the linked element's live title, which appears as the placeholder.
+- **Saving:** **Save** (or Cmd/Ctrl+S) sends the whole tree. It's checked against the menu before anything is stored, and any problems are shown beside the items they're about. Leaving the page with unsaved changes asks first.
+- **Sites:** an independent menu has a tree per site, with a site switcher above it. A shared menu has one tree for every site; titles in the editor come from the primary site.
+
+### Permissions
+
+Each menu gets an **Edit “{menu}”** permission (`p-nav:edit:{menuUid}`) under **Parallelogram Nav** in user and group permissions. Admins can edit every menu. Creating, changing and deleting menus themselves stays with admins, under **Menu settings**.
 
 ## Templates
 
@@ -144,6 +157,23 @@ bash vendor/parallelogram/craft-nav/test/Craft/install-test-db.sh
 vendor/bin/phpunit -c vendor/parallelogram/craft-nav/phpunit.craft.xml
 ```
 
+### The editor's drag engine
+
+The tree editor (`src/web/assets/editor/dist/editor.js`) is a plain ES module with no build step. It imports the ParallelogramJS drag engine, `@parallelogram-js/core/draggable`, from a copy committed under `src/web/assets/editor/dist/vendor/parallelogram-js`, so installing the plugin needs no npm and nothing loads from a CDN. The version is pinned in `package.json` and recorded in the copy's `VERSION` file. To update it:
+
+```bash
+npm ci
+npm run vendor
+```
+
+The editor's script has no automated tests: its logic is kept to moving list items, and everything that matters (whether a tree fits its menu) is checked by the server, which is covered by the Craft suite. Check these by hand after changing it:
+
+1. Drag an item to reorder it, and onto another item's empty list to nest it. Try to drop an item inside its own children, or past the menu's levels: it should refuse.
+2. Use the up, down, in and out buttons from the keyboard; the focus stays on the button you pressed.
+3. Add an element link and a child-entries item through Craft's chooser; the chosen title appears.
+4. Save a tree with a problem (a custom URL like `ftp://x`): the message appears beside that item.
+5. Change something and leave the page: the browser asks first.
+
 ## Licence
 
-Proprietary: see [LICENSE.md](LICENSE.md).
+Proprietary: see [LICENSE.md](LICENSE.md). The editor includes the ParallelogramJS drag engine under the MIT licence; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

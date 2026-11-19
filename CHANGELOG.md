@@ -12,3 +12,5 @@
 - `craft.pNav.tree()`, `craft.pNav.activeNode()` and `craft.pNav.render()`, with nodes that answer to Verbb Navigation's property names.
 - Resolved trees cached per menu and site through craft-kit, tagged with the elements they loaded and `p::nav:{handle}`, which menu and tree saves invalidate.
 - `p-nav/trees/export` and `p-nav/trees/import` for moving trees between environments.
+- A control panel tree editor: drag to reorder and nest items (using the ParallelogramJS drag engine, copied into the plugin's assets), buttons to move items from the keyboard, a form per kind of item with Craft's element chooser, live element titles as placeholders, and an unsaved-changes warning. Saving checks the whole tree against the menu and shows problems beside the items they're about.
+- An **Edit “{menu}”** user permission per menu (`p-nav:edit:{menuUid}`). The **Menus** page lists the menus a user may edit; defining menus moved to **Menu settings**, for admins.

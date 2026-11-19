@@ -13,6 +13,7 @@ use parallelogram\craftkit\craft\CraftTagCollector;
 use parallelogram\craftkit\craft\YiiTaggedStore;
 use parallelogram\nav\active\ActiveNodes;
 use parallelogram\nav\active\PageContext;
+use parallelogram\nav\editor\EditorPayload;
 use parallelogram\nav\events\ModifyActiveEvent;
 use parallelogram\nav\models\Settings;
 use parallelogram\nav\Plugin;
@@ -59,6 +60,16 @@ final class Services
         assert(null !== $cache, description: 'Craft always configures a cache component.');
 
         return $cache;
+    }
+
+    /**
+     * What the tree editor starts from, with Craft's linkable element types.
+     */
+    public static function editorPayload(): EditorPayload
+    {
+        $elements = Craft::$app->getElements();
+
+        return new EditorPayload(new CraftElementLookup($elements), (new ElementTypes($elements))->linkable());
     }
 
     public static function menus(): MenuConfig

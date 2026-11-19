@@ -1,0 +1,21 @@
+{% extends '_layouts/cp' %}
+
+{% set title = 'Menus'|t('p-nav') %}
+
+{% block actionButton %}
+    {% if isAdmin %}
+        <a class="btn" href="{{ cpUrl('p-nav/menus') }}">{{ 'Menu settings'|t('p-nav') }}</a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if menus is empty %}
+        <p>{{ (isAdmin ? 'No menus yet. Add one in Menu settings.' : 'There are no menus you can edit.')|t('p-nav') }}</p>
+    {% else %}
+        <ul class="p-nav-menus">
+            {% for menu in menus %}
+                <li><a href="{{ cpUrl('p-nav/editor/' ~ menu.uid) }}">{{ menu.name }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
