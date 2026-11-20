@@ -39,9 +39,11 @@ Disabled, expired, not-yet-live and deleted elements are left out on the front e
 
 **Menus** in the control panel lists the menus you may edit. Each opens the tree editor:
 
-- **Moving items:** drag an item by its grip to reorder it or to nest it under another, or use its buttons to move it up, down, out a level or in a level. An item can't be dropped inside itself or deeper than the menu's levels allow. The engine's own keyboard dragging also works: Tab to a grip, then Space, the arrow keys and Space again.
+- **Moving items:** drag an item by its grip to reorder it. While dragging, move it right to make it a child of the item above, or left to take it out a level; a line shows where and how deep it will land. Its buttons also move it up, down, out a level or in a level. An item can't land inside itself, deeper than the menu's levels allow, or above items it would leave stranded. The engine's own keyboard dragging also works: Tab to a grip, then Space, the arrow keys and Space again.
 - **Adding and editing:** choose a kind of item and **Add item**, or **Edit** an existing one. Element links and child entries use Craft's element chooser. A title left blank shows the linked element's live title, which appears as the placeholder.
 - **Saving:** **Save** (or Cmd/Ctrl+S) sends the whole tree. It's checked against the menu before anything is stored, and any problems are shown beside the items they're about. Leaving the page with unsaved changes asks first.
+- **Showing and hiding:** in a shared menu, the eye after each item's grip shows or hides it (**Show in menu**, or **Show on {site}** when there's more than one site). Hidden items stay in the editor, faded and marked **Hidden**, and are left out of the front end with everything below them. Independent menus have no hiding.
+- **Loading:** the editor says it's loading until the tree is drawn, and **Save** stays off until then. If the tree can't be drawn, the page says so and Save stays off, so an editor that failed to load can't save over the menu. The server also refuses a save that would empty a menu that has items, unless you confirm **Remove every item from this menu?**
 - **Sites:** an independent menu has a tree per site, with a site switcher above it. A shared menu has one tree for every site, and the switcher picks which site's titles are shown. When there's more than one site, a shared menu's items also have a **Title on {site}** and **Hide on {site}** for the site being shown. Moving, adding and removing items changes every site, from whichever site you're on; only titles and hiding are per site. Hiding an item hides everything below it.
 - **History:** **History** lists the menu's latest 20 saves for the site (or for the whole shared menu), with who saved each and when. **Preview** shows a saved tree without changing anything, and **Restore** saves it as the menu's tree again, as a new version. A restore that no longer fits the menu (after its levels or kinds have changed) is refused with the reason. Saving a tree that's the same as the latest version doesn't add another.
 
@@ -167,13 +169,15 @@ npm ci
 npm run vendor
 ```
 
-The editor's script has no automated tests: its logic is kept to moving list items, and everything that matters (whether a tree fits its menu) is checked by the server, which is covered by the Craft suite. Check these by hand after changing it:
+The editor's level arithmetic for dragging (`dist/nesting.js`) has unit tests run with Node's own test runner, with no dependencies: `npm run test:js`. The rest of the script is kept to moving list items; whether a tree fits its menu is checked by the server, which the Craft suite covers. Check these by hand after changing it:
 
-1. Drag an item to reorder it, and onto another item's empty list to nest it. Try to drop an item inside its own children, or past the menu's levels: it should refuse.
-2. Use the up, down, in and out buttons from the keyboard; the focus stays on the button you pressed.
-3. Add an element link and a child-entries item through Craft's chooser; the chosen title appears.
-4. Save a tree with a problem (a custom URL like `ftp://x`): the message appears beside that item.
-5. Change something and leave the page: the browser asks first.
+1. Drag an item to reorder it. Drag it right under the item above to nest it, and left to take it out a level; the accent line shows the depth. Try to nest past the menu's levels, or to take a middle item out of a list: it stays put.
+2. In a shared menu, click an item's eye: it fades and shows **Hidden**; Save, reload, and it's still hidden and missing from the front end. Click again to show it.
+3. Reload the editor a few times: it always shows its items, or the error message, never an empty menu with Save on. Remove every item and Save: it asks first.
+4. Use the up, down, in and out buttons from the keyboard; the focus stays on the button you pressed.
+5. Add an element link and a child-entries item through Craft's chooser; the chosen title appears.
+6. Save a tree with a problem (a custom URL like `ftp://x`): the message appears beside that item.
+7. Change something and leave the page: the browser asks first.
 
 ## Licence
 

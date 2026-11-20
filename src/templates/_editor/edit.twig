@@ -7,7 +7,7 @@
 
 {% block actionButton %}
     <a class="btn" href="{{ cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ site.handle) }}">{{ 'History'|t('p-nav') }}</a>
-    <button type="button" class="btn submit" data-p-nav-save>{{ 'Save'|t('app') }}</button>
+    <button type="button" class="btn submit" data-p-nav-save disabled>{{ 'Save'|t('app') }}</button>
 {% endblock %}
 
 {% block content %}
@@ -24,11 +24,13 @@
             : 'Every site shares this tree. Element links resolve in each site, with titles shown here from {site}.'|t('p-nav', { site: site.name }) }}</p>
     {% endif %}
 
-    <div class="p-nav-editor" data-p-nav-editor data-payload="{{ payload|json_encode }}">
+    <div class="p-nav-editor" data-p-nav-editor data-state="loading" data-payload="{{ payload|json_encode }}">
         <div class="p-nav-editor__messages" data-p-nav-messages role="alert" aria-live="assertive"></div>
+        <p class="p-nav-editor__loading light" data-p-nav-loading>{{ 'Loading the menu…'|t('p-nav') }}</p>
+        <p class="p-nav-editor__failed error" data-p-nav-failed role="alert" hidden>{{ 'The menu couldn’t be loaded, so it can’t be edited or saved here. Reload the page; the menu itself hasn’t changed.'|t('p-nav') }}</p>
         <ol class="p-nav-tree" data-p-nav-list aria-label="{{ menu.name }}"></ol>
         <p class="p-nav-editor__empty light" data-p-nav-empty hidden>{{ 'No items yet.'|t('p-nav') }}</p>
-        <div class="p-nav-editor__add">
+        <div class="p-nav-editor__add" data-p-nav-ready hidden>
             <label class="visually-hidden" for="p-nav-add-kind">{{ 'Kind of item'|t('p-nav') }}</label>
             <div class="select">
                 <select id="p-nav-add-kind" data-p-nav-add-kind>
@@ -131,4 +133,16 @@
     </dialog>
 
     <noscript><p class="error">{{ 'The menu editor needs JavaScript.'|t('p-nav') }}</p></noscript>
+
+    {% js %}
+        window.addEventListener('load', function () {
+            var editor = document.querySelector('[data-p-nav-editor]');
+
+            if (editor && editor.dataset.state === 'loading') {
+                editor.dataset.state = 'failed';
+                editor.querySelector('[data-p-nav-loading]').hidden = true;
+                editor.querySelector('[data-p-nav-failed]').hidden = false;
+            }
+        });
+    {% endjs %}
 {% endblock %}

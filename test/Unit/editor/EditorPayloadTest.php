@@ -76,15 +76,15 @@ final class EditorPayloadTest extends TestCase
     }
 
     #[Test]
-    public function offersPerSiteTitlesOnlyForASharedMenuWithOtherSites(): void
+    public function offersHidingInAnySharedMenuAndTitlesOnlyWithOtherSites(): void
     {
         $site = new EditorSite(2, 'site-fr', 'French', overrides: true);
 
         static::assertSame(
             [
-                ['uid' => 'site-fr', 'name' => 'French', 'overrides' => true],
-                ['uid' => 'site-fr', 'name' => 'French', 'overrides' => false],
-                ['uid' => '', 'name' => '', 'overrides' => false],
+                ['uid' => 'site-fr', 'name' => 'French', 'overrides' => true, 'visibility' => true],
+                ['uid' => 'site-fr', 'name' => 'French', 'overrides' => false, 'visibility' => false],
+                ['uid' => '', 'name' => '', 'overrides' => false, 'visibility' => true],
             ],
             [
                 self::payload(SiteMode::Shared, $site)['site'] ?? null,

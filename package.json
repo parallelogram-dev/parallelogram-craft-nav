@@ -5,7 +5,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "vendor": "node scripts/vendor-pjs.mjs"
+    "vendor": "node scripts/vendor-pjs.mjs",
+    "test:js": "node --test \"test/js/*.test.mjs\""
   },
   "devDependencies": {
     "@parallelogram-js/core": "0.7.29"

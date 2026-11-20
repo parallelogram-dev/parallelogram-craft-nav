@@ -13,7 +13,9 @@ use parallelogram\nav\tree\Tree;
  * stored tree, the titles of the elements it names (shown where a node has
  * no title of its own), which of them won't show on the front end and why
  * ({@see TreeElements}), the element types editors can link, and, for a
- * shared menu, the site whose titles and hiding are being edited.
+ * shared menu, the site whose titles and hiding are being edited: hiding
+ * (`visibility`) in any shared menu, titles too (`overrides`) only when
+ * there is more than one site to tell apart.
  *
  * @api
  */
@@ -33,7 +35,7 @@ final readonly class EditorPayload
      * @return array{
      *     menu: array{uid: string, name: string, maxDepth: int|null, shared: bool},
      *     siteId: int,
-     *     site: array{uid: string, name: string, overrides: bool},
+     *     site: array{uid: string, name: string, overrides: bool, visibility: bool},
      *     kinds: list<array{value: string, label: string}>,
      *     types: list<array{refHandle: string, class: string, label: string}>,
      *     keys: array<string, string>,
@@ -67,9 +69,10 @@ final readonly class EditorPayload
             ],
             'siteId'       => $site->id,
             'site'         => [
-                'uid'       => $site->uid,
-                'name'      => $site->name,
-                'overrides' => $menu->rules->isShared() && $site->overrides,
+                'uid'        => $site->uid,
+                'name'       => $site->name,
+                'overrides'  => $menu->rules->isShared() && $site->overrides,
+                'visibility' => $menu->rules->isShared(),
             ],
             'kinds'        => $kinds,
             'types'        => $types,

@@ -38,6 +38,9 @@ use const JSON_THROW_ON_ERROR;
  * node its own title or hide it; the editor sets those for the site it's
  * showing.
  *
+ * A save that would leave a menu with items empty is refused unless it says
+ * so (`confirmEmpty`), so an editor that failed to load can't wipe a menu.
+ *
  * @internal
  */
 final class EditorController extends Controller
@@ -118,6 +121,17 @@ final class EditorController extends Controller
                 'errors'     => $check->general(),
                 'nodeErrors' => $check->byNode(),
             ]);
+        }
+
+        if (
+            [] === $tree->nodes
+            && ! Read::bool($request->getBodyParam('confirmEmpty'), default: false)
+            && [] !== Services::nav()->tree($menu, $siteId)->nodes
+        ) {
+            return $this->asFailure(
+                Craft::t('p-nav', message: 'This would remove every item from the menu.'),
+                ['confirmEmpty' => true],
+            );
         }
 
         Services::nav()->save($menu, $siteId, $tree, Services::userId());

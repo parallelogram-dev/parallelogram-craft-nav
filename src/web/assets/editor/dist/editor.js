@@ -9,21 +9,44 @@
  * checks it against the menu and answers with problems keyed by node ID.
  *
  * Items whose element won't show on the front end (disabled, expired, not
- * live yet, or missing) carry a warning badge. In a shared menu with more
- * than one site, the dialog also sets the shown site's own title and whether
- * it hides the item, kept in the node's `sites` map under the site's UID.
+ * live yet, or missing) carry a warning badge. In a shared menu, an eye
+ * button after each item's grip shows or hides it on the shown site; with
+ * more than one site, the dialog also sets that site's own title. Both are
+ * kept in the node's `sites` map under the site's UID.
+ *
+ * Dragging nests items as well as reordering them: the pointer's horizontal
+ * position picks the level, within the limits in `nesting.js`.
+ *
+ * The page starts with a loading message and Save switched off. Only once
+ * the tree is drawn does the editor become ready; if building it fails, or
+ * this script never runs, the page says so and Save stays off, so an empty
+ * editor can never be saved over a menu.
  */
+import { levelAt, levelRange, targetLevel } from './nesting.js';
 import { Sortable } from './vendor/parallelogram-js/draggable.js';
 
 const LIST = '[data-p-nav-list]';
 const NODE = '.p-nav-node';
 const LINK_KINDS = ['element', 'url', 'email', 'phone'];
 const ATTRIBUTES = { urlSuffix: 'urlSuffix', linkTitle: 'title', class: 'class', rel: 'rel', ariaLabel: 'ariaLabel' };
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3.3 2 2 3.3l3.1 3.1C3.4 7.8 2.2 9.6 1.5 12c1.2 2.6 5 7 10.5 7 2 0 3.8-.6 5.3-1.5l3.4 3.4 1.3-1.3L3.3 2Zm8.7 14.5a4.5 4.5 0 0 1-4.4-5.6l1.9 1.9a2 2 0 0 0 2.2 2.2l1.9 1.9c-.5.2-1 .3-1.6.3ZM12 5c-1.3 0-2.6.3-3.7.7l2.1 2.1a4.5 4.5 0 0 1 5.8 5.8l3 3c1.4-1.3 2.5-2.9 3.3-4.6C21.3 9.4 17.5 5 12 5Z"/></svg>';
 
 const root = document.querySelector('[data-p-nav-editor]');
 
 if (root) {
-  start(root);
+  try {
+    start(root);
+  } catch (error) {
+    fail(root, error);
+  }
+}
+
+function fail(editor, error) {
+  editor.dataset.state = 'failed';
+  editor.querySelector('[data-p-nav-loading]')?.setAttribute('hidden', '');
+  editor.querySelector('[data-p-nav-failed]')?.removeAttribute('hidden');
+  console.error(error);
 }
 
 function t(message, params) {
@@ -64,7 +87,9 @@ function start(editor) {
   const dialog = document.querySelector('[data-p-nav-dialog]');
   const form = dialog.querySelector('[data-p-nav-form]');
   const draft = { item: null, isNew: false, element: null, auto: null };
+  const indent = Number.parseFloat(getComputedStyle(editor).getPropertyValue('--p-nav-indent')) || 28;
   let dirty = false;
+  let drag = null;
 
   const sorter = new Sortable([], {
     draggable: NODE,
@@ -102,7 +127,15 @@ function start(editor) {
   }
 
   function override(node) {
-    return site.overrides ? node.sites?.[site.uid] ?? null : null;
+    return site.visibility ? node.sites?.[site.uid] ?? null : null;
+  }
+
+  function hiddenHere(node) {
+    return Boolean(override(node)?.hidden);
+  }
+
+  function visibilityLabel() {
+    return site.overrides ? t('Show on {site}', { site: site.name }) : t('Show in menu');
   }
 
   function keyOf(node) {
@@ -150,8 +183,8 @@ function start(editor) {
       list.push([status, t(payload.statusLabels[status] ?? status)]);
     }
 
-    if (override(node)?.hidden) {
-      list.push(['hidden', t('Hidden on {site}', { site: site.name })]);
+    if (hiddenHere(node)) {
+      list.push(['hidden', site.overrides ? t('Hidden on {site}', { site: site.name }) : t('Hidden')]);
     }
 
     return list;
@@ -169,10 +202,41 @@ function start(editor) {
       badge.textContent = text;
       return badge;
     }));
-    item.classList.toggle('is-hidden-here', Boolean(override(node)?.hidden));
+    item.classList.toggle('is-hidden-here', hiddenHere(node));
     item.querySelectorAll(':scope > .p-nav-node__row [data-action]').forEach(control => {
       control.setAttribute('aria-label', `${control.dataset.label} ${name}`);
     });
+
+    const eye = item.querySelector(':scope > .p-nav-node__row [data-action="visibility"]');
+
+    if (eye) {
+      eye.setAttribute('aria-pressed', String(!hiddenHere(node)));
+      eye.innerHTML = hiddenHere(node) ? EYE_OFF : EYE;
+      eye.title = hiddenHere(node) ? t('Hidden: click to show') : t('Shown: click to hide');
+    }
+  }
+
+  function setHidden(item, hidden) {
+    const node = nodeOf(item);
+    const sites = { ...(node.sites ?? {}) };
+    const title = sites[site.uid]?.title ?? '';
+
+    if (title || hidden) {
+      sites[site.uid] = { title, hidden };
+    } else {
+      delete sites[site.uid];
+    }
+
+    if (Object.keys(sites).length) {
+      node.sites = sites;
+    } else {
+      delete node.sites;
+    }
+
+    item.dataset.node = JSON.stringify(node);
+    show(item);
+    changed();
+    announce(hidden ? t('{item} hidden.', { item: label(node) }) : t('{item} shown.', { item: label(node) }));
   }
 
   function build(node) {
@@ -213,7 +277,18 @@ function start(editor) {
       actions.append(control);
     }
 
-    row.append(grip, text, kind, flags, actions);
+    row.append(grip);
+
+    if (site.visibility) {
+      const eye = document.createElement('button');
+      eye.type = 'button';
+      eye.className = 'p-nav-node__eye';
+      eye.dataset.action = 'visibility';
+      eye.dataset.label = visibilityLabel();
+      row.append(eye);
+    }
+
+    row.append(text, kind, flags, actions);
     item.append(row, errors);
 
     if (data.kind !== 'autoChildren') {
@@ -486,21 +561,98 @@ function start(editor) {
     }
   }
 
-  async function save() {
+  async function save(confirmEmpty = false) {
+    if (editor.dataset.state !== 'ready') {
+      return;
+    }
+
     clearErrors();
 
     try {
       const { data } = await Craft.sendActionRequest('POST', 'p-nav/editor/save', {
-        data: { menuId: payload.menu.uid, siteId: payload.siteId, tree: JSON.stringify(serialize(tree)) },
+        data: {
+          menuId: payload.menu.uid,
+          siteId: payload.siteId,
+          tree: JSON.stringify(serialize(tree)),
+          confirmEmpty: confirmEmpty ? '1' : '',
+        },
       });
       dirty = false;
       Craft.cp.displaySuccess(data.message);
     } catch (error) {
       const data = error?.response?.data ?? {};
+
+      if (data.confirmEmpty && !confirmEmpty) {
+        if (window.confirm(t('Remove every item from this menu?'))) {
+          await save(true);
+        }
+
+        return;
+      }
+
       showErrors(data);
       Craft.cp.displayError(data.message ?? t('Couldn’t save the menu.'));
     }
   }
+
+  function flatOrder(placeholder) {
+    return [...tree.querySelectorAll(NODE)].filter(item => item === placeholder
+      || (!drag.item.contains(item) && !placeholder.contains(item)));
+  }
+
+  function relocate(placeholder, level) {
+    const order = flatOrder(placeholder);
+    const prev = order[order.indexOf(placeholder) - 1];
+
+    if (!prev) {
+      if (placeholder.parentElement !== tree) {
+        tree.prepend(placeholder);
+      }
+
+      return;
+    }
+
+    if (level === levelOf(prev) + 1) {
+      childList(prev).append(placeholder);
+      return;
+    }
+
+    let anchor = prev;
+
+    while (levelOf(anchor) > level) {
+      anchor = anchor.parentElement.closest(NODE);
+    }
+
+    anchor.after(placeholder);
+  }
+
+  function levelOf(item) {
+    return level(item.parentElement);
+  }
+
+  function nest(placeholder, clientX) {
+    const order = flatOrder(placeholder);
+    const at = order.indexOf(placeholder);
+    const prev = order[at - 1] ?? null;
+    const next = order[at + 1] ?? null;
+    const range = levelRange({
+      prevLevel: prev ? levelOf(prev) : null,
+      prevTakesChildren: Boolean(prev && childList(prev)),
+      nextLevel: next ? levelOf(next) : null,
+      maxDepth,
+      height: height(drag.item),
+    });
+    const asked = levelAt({ rowLeft: clientX - drag.grab, treeLeft: tree.getBoundingClientRect().left, indent });
+    const target = targetLevel(asked, range);
+
+    if (target !== null && target !== levelOf(placeholder)) {
+      relocate(placeholder, target);
+    }
+  }
+
+  payload.tree.forEach(node => tree.append(build(node)));
+  sorter.addContainer(tree);
+  refresh();
 
   editor.addEventListener('click', event => {
     const control = event.target.closest('[data-action]');
@@ -512,6 +664,8 @@ function start(editor) {
 
     if (control.dataset.action === 'edit') {
       open(item, false);
+    } else if (control.dataset.action === 'visibility') {
+      setHidden(item, !hiddenHere(nodeOf(item)));
     } else if (control.dataset.action === 'remove') {
       if (window.confirm(t('Remove “{item}” and everything below it?', { item: label(nodeOf(item)) }))) {
         item.remove();
@@ -557,9 +711,33 @@ function start(editor) {
       event.cancel();
     }
   });
-  sorter.on('sortable:stop', changed);
+  sorter.on('drag:start', event => {
+    const row = event.source.querySelector(':scope > .p-nav-node__row') ?? event.source;
+    drag = { item: event.originalSource, grab: event.sensorEvent.clientX - row.getBoundingClientRect().left };
+  });
+  sorter.on('drag:move', event => {
+    if (drag && event.source?.isConnected && event.sensorEvent?.pointerType !== 'keyboard') {
+      nest(event.source, event.sensorEvent.clientX);
+    }
+  });
+  sorter.on('sortable:stop', event => {
+    const item = drag?.item ?? event.dragEvent?.originalSource;
+    drag = null;
+    changed();
 
-  document.querySelectorAll('[data-p-nav-save]').forEach(control => control.addEventListener('click', save));
+    if (item?.isConnected) {
+      announce(t('{item}: level {level}, position {position}.', {
+        item: label(nodeOf(item)),
+        level: levelOf(item),
+        position: items(item.parentElement).indexOf(item) + 1,
+      }));
+    }
+  });
+
+  document.querySelectorAll('[data-p-nav-save]').forEach(control => {
+    control.addEventListener('click', () => save());
+    control.disabled = false;
+  });
   document.addEventListener('keydown', event => {
     if ((event.metaKey || event.ctrlKey) && event.key === 's' && !dialog.open) {
       event.preventDefault();
@@ -573,7 +751,7 @@ function start(editor) {
     }
   });
 
-  payload.tree.forEach(node => tree.append(build(node)));
-  sorter.addContainer(tree);
-  refresh();
+  editor.querySelector('[data-p-nav-loading]')?.setAttribute('hidden', '');
+  editor.querySelector('[data-p-nav-ready]')?.removeAttribute('hidden');
+  editor.dataset.state = 'ready';
 }

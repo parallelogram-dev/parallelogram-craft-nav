@@ -14,6 +14,7 @@ use parallelogram\nav\menus\MenuPermissions;
 use parallelogram\nav\menus\MenuRules;
 use parallelogram\nav\menus\NodeKind;
 use parallelogram\nav\menus\SiteMode;
+use parallelogram\nav\resolve\ResolvedNode;
 use parallelogram\nav\test\TestAsset\Factory\NodeFactory;
 use parallelogram\nav\test\TestAsset\Fake\PermittedUser;
 use parallelogram\nav\test\Trait\MakesCpRequestsTrait;
@@ -30,6 +31,8 @@ use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
+use function array_map;
+use function count;
 use function json_encode;
 use function str_contains;
 
@@ -81,6 +84,28 @@ final class EditorControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function emptiesAMenuOnlyWhenTheSaveSaysSo(): void
+    {
+        $menu = self::menu();
+        Services::nav()->save($menu, siteId: 1, tree: new Tree([NodeFactory::url('a', url: '/')]));
+
+        $refused = $this->save(['menuId' => self::MAIN, 'siteId' => '1', 'tree' => '[]']);
+        $results = [$refused->getStatusCode(), $refused->data['confirmEmpty'] ?? null];
+        $kept    = count(Services::nav()->tree($menu, siteId: 1)->nodes);
+        self::webResponse()->setStatusCode(200);
+
+        $confirmed = $this->save(['menuId' => self::MAIN, 'siteId' => '1', 'tree' => '[]', 'confirmEmpty' => '1']);
+
+        static::assertSame(
+            [400, true, 1, 200, []],
+            [...$results, $kept, $confirmed->getStatusCode(), Services::nav()->tree($menu, siteId: 1)->toArray()],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function flagsLinksThatWontShowAndLinksToTheHistory(): void
     {
         $menu = self::menu();
@@ -94,6 +119,33 @@ final class EditorControllerTest extends TestCase
             [
                 str_contains($html, "&quot;statuses&quot;:{&quot;entry:{$id}&quot;:&quot;disabled&quot;}"),
                 str_contains($html, 'p-nav/history/' . self::MAIN . '/default'),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function hidesAnItemOnASingleSiteAndKeepsItHidden(): void
+    {
+        $menu = self::menu();
+        $uid  = (string) Craft::$app->getSites()->getPrimarySite()->uid;
+        $tree = [
+            ['sites' => [$uid => ['title' => '', 'hidden' => true]]] + NodeFactory::url('a', url: '/a')->toArray(),
+            NodeFactory::url('b', url: '/b')->toArray(),
+        ];
+
+        $this->save(['menuId' => self::MAIN, 'siteId' => '1', 'tree' => $tree]);
+
+        static::assertSame(
+            [[$uid => ['title' => '', 'hidden' => true]], ['b']],
+            [
+                Services::nav()->tree($menu, siteId: 1)->toArray()[0]['sites'] ?? null,
+                array_map(
+                    static fn(ResolvedNode $node): string => $node->id,
+                    Services::nav()->resolved($menu, siteId: 1),
+                ),
             ],
         );
     }
@@ -248,6 +300,19 @@ final class EditorControllerTest extends TestCase
         $this->expectException(NotFoundHttpException::class);
 
         $this->get('p-nav/editor/edit', ['uid' => self::MAIN, 'site' => 'nowhere']);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function savesAnEmptyTreeForAMenuThatIsAlreadyEmpty(): void
+    {
+        $menu = self::menu();
+
+        $response = $this->save(['menuId' => self::MAIN, 'siteId' => '1', 'tree' => '[]']);
+
+        static::assertSame([200, []], [$response->getStatusCode(), Services::nav()->tree($menu, siteId: 1)->toArray()]);
     }
 
     /**
