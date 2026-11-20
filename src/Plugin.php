@@ -12,6 +12,7 @@ use craft\services\UserPermissions;
 use craft\web\UrlManager;
 use craft\web\View;
 use Override;
+use parallelogram\craftkit\craft\cp\CpUi;
 use parallelogram\craftkit\craft\CraftVariables;
 use parallelogram\nav\craft\Permissions;
 use parallelogram\nav\craft\Services;
@@ -74,6 +75,7 @@ final class Plugin extends BasePlugin
             [Permissions::class, 'register'],
         );
         CraftVariables::add('pNav', fn(): NavVariable => new NavVariable(Services::navigation($this->getSettings())));
+        CpUi::register($this);
     }
 
     #[Override]

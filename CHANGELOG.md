@@ -4,6 +4,7 @@
 
 ### Added
 
+- The plugin registers craft-kit's CP UI kit (`CpUi::register()`), and the tree editor takes the ParallelogramJS drag engine from it instead of shipping its own copy.
 - Menu definitions in project config (`pNav.menus.{uid}`): handle, name, site mode (shared or independent), maximum depth and allowed node kinds, edited by admins in the control panel where admin changes are allowed.
 - Menu trees stored per menu and site (or once for a shared menu) in the `pnav_trees` table. Deleting a menu deletes its trees.
 - Node kinds: element links, custom URLs, email addresses, phone numbers, headings and child entries. Links use the value format of Craft's Link field, with its URL suffix, target, title, class, rel and ARIA label, plus free key/value attributes and a title override.
@@ -12,7 +13,7 @@
 - `craft.pNav.tree()`, `craft.pNav.activeNode()` and `craft.pNav.render()`, with nodes that answer to Verbb Navigation's property names.
 - Resolved trees cached per menu and site through craft-kit, tagged with the elements they loaded and `p::nav:{handle}`, which menu and tree saves invalidate.
 - `p-nav/trees/export` and `p-nav/trees/import` for moving trees between environments.
-- A control panel tree editor: drag to reorder and nest items (using the ParallelogramJS drag engine, copied into the plugin's assets), buttons to move items from the keyboard, a form per kind of item with Craft's element chooser, live element titles as placeholders, and an unsaved-changes warning. Saving checks the whole tree against the menu and shows problems beside the items they're about.
+- A control panel tree editor: drag to reorder and nest items (using the ParallelogramJS drag engine from craft-kit's CP UI kit), buttons to move items from the keyboard, a form per kind of item with Craft's element chooser, live element titles as placeholders, and an unsaved-changes warning. Saving checks the whole tree against the menu and shows problems beside the items they're about.
 - In shared menus, an eye button after each item's grip shows or hides it on the site being edited, including on single-site installs, where hidden items were previously unmarked and couldn't be shown again. Hidden items stay in the editor, faded and marked **Hidden**.
 - Dragging nests items: moving right makes an item a child of the one above, moving left takes it out a level, within the menu's levels and without stranding items below. The drop position is a thin accent line at the target depth instead of a grey gap.
 - The editor shows a loading message, with Save off, until the tree is drawn, and an error (Save still off) if the script fails or never runs. Saves that would empty a menu with items are refused unless confirmed (`confirmEmpty`).

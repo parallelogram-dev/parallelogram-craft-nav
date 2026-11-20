@@ -23,7 +23,7 @@
  * editor can never be saved over a menu.
  */
 import { levelAt, levelRange, targetLevel } from './nesting.js';
-import { Sortable } from './vendor/parallelogram-js/draggable.js';
+import { Sortable } from '@parallelogram-js/core/draggable.js';
 
 const LIST = '[data-p-nav-list]';
 const NODE = '.p-nav-node';

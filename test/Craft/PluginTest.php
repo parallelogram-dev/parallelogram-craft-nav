@@ -8,6 +8,7 @@ use Craft;
 use craft\events\RegisterUrlRulesEvent;
 use craft\services\UserPermissions;
 use Override;
+use parallelogram\craftkit\craft\cp\UiController;
 use parallelogram\nav\models\Settings;
 use parallelogram\nav\Plugin;
 use parallelogram\nav\test\Trait\MakesCpRequestsTrait;
@@ -60,6 +61,12 @@ final class PluginTest extends TestCase
     public function addsCraftPNavToTemplates(): void
     {
         static::assertSame('0', self::view()->renderString("{{ craft.pNav.tree('nope')|length }}"));
+    }
+
+    #[Test]
+    public function addsTheCpUiKit(): void
+    {
+        static::assertSame(UiController::class, Plugin::getInstance()?->controllerMap['pk-ui'] ?? null);
     }
 
     #[Test]

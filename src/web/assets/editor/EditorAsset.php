@@ -7,11 +7,12 @@ namespace parallelogram\nav\web\assets\editor;
 use craft\web\AssetBundle;
 use craft\web\assets\cp\CpAsset;
 use Override;
+use parallelogram\craftkit\craft\cp\UiKitAsset;
 
 /**
- * The tree editor's script and styles. The script is an ES module that
- * imports the ParallelogramJS drag engine from `dist/vendor`, a copy of
- * `@parallelogram-js/core/draggable` made by `npm run vendor`.
+ * The tree editor's script and styles. The script is an ES module that imports the ParallelogramJS
+ * drag engine as `@parallelogram-js/core/draggable.js`, which craft-kit's CP UI kit ships and adds
+ * to Craft's import map.
  *
  * @internal
  */
@@ -21,10 +22,10 @@ final class EditorAsset extends AssetBundle
     public function init(): void
     {
         $this->sourcePath = __DIR__ . '/dist';
-        $this->depends    = [CpAsset::class];
+        $this->depends    = [CpAsset::class, UiKitAsset::class];
         $this->js         = ['editor.js'];
         $this->jsOptions  = ['type' => 'module'];
-        $this->css        = ['vendor/parallelogram-js/styles/components/draggable.css', 'editor.css'];
+        $this->css        = ['editor.css'];
 
         parent::init();
     }

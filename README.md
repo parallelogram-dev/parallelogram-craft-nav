@@ -162,12 +162,7 @@ vendor/bin/phpunit -c vendor/parallelogram/craft-nav/phpunit.craft.xml
 
 ### The editor's drag engine
 
-The tree editor (`src/web/assets/editor/dist/editor.js`) is a plain ES module with no build step. It imports the ParallelogramJS drag engine, `@parallelogram-js/core/draggable`, from a copy committed under `src/web/assets/editor/dist/vendor/parallelogram-js`, so installing the plugin needs no npm and nothing loads from a CDN. The version is pinned in `package.json` and recorded in the copy's `VERSION` file. To update it:
-
-```bash
-npm ci
-npm run vendor
-```
+The tree editor (`src/web/assets/editor/dist/editor.js`) is a plain ES module with no build step. It imports the ParallelogramJS drag engine as `@parallelogram-js/core/draggable.js`. craft-kit's CP UI kit ships that copy and adds it to Craft's import map (the editor's asset bundle depends on `UiKitAsset`), so installing the plugin needs no npm and nothing loads from a CDN. To update the engine, update craft-kit.
 
 The editor's level arithmetic for dragging (`dist/nesting.js`) has unit tests run with Node's own test runner, with no dependencies: `npm run test:js`. The rest of the script is kept to moving list items; whether a tree fits its menu is checked by the server, which the Craft suite covers. Check these by hand after changing it:
 
@@ -181,4 +176,4 @@ The editor's level arithmetic for dragging (`dist/nesting.js`) has unit tests ru
 
 ## Licence
 
-Proprietary: see [LICENSE.md](LICENSE.md). The editor includes the ParallelogramJS drag engine under the MIT licence; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Proprietary: see [LICENSE.md](LICENSE.md). The editor uses the ParallelogramJS drag engine (MIT) from craft-kit; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

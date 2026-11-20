@@ -1,14 +1,10 @@
 {
   "name": "parallelogram-craft-nav-assets",
   "private": true,
-  "description": "Pins the ParallelogramJS drag engine copied into the control panel tree editor's assets. The copy is committed; run `npm ci && npm run vendor` only to update it.",
+  "description": "Runs the tree editor's script tests. The editor's drag engine comes from craft-kit's CP UI kit, so the plugin ships no copy of ParallelogramJS.",
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "vendor": "node scripts/vendor-pjs.mjs",
     "test:js": "node --test \"test/js/*.test.mjs\""
-  },
-  "devDependencies": {
-    "@parallelogram-js/core": "0.7.29"
   }
 }
