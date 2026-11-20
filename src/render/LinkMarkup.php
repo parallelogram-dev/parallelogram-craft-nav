@@ -19,15 +19,30 @@ final readonly class LinkMarkup
      * become.
      */
     private const array LINK_ATTRIBUTES = [
+        'id'        => 'id',
         'target'    => 'target',
         'title'     => 'title',
         'rel'       => 'rel',
         'ariaLabel' => 'aria-label',
+        'hreflang'  => 'hreflang',
     ];
 
     public function __construct(
         private string $block,
     ) {}
+
+    /**
+     * The `download` attribute's value: empty to keep the file's own name
+     * (stored as `1`), the name to save it as, or null for no attribute.
+     */
+    private static function download(?string $value): ?string
+    {
+        return match ($value) {
+            null, '' => null,
+            '1'      => '',
+            default  => $value,
+        };
+    }
 
     public function render(NavNode $node): string
     {
@@ -51,6 +66,8 @@ final readonly class LinkMarkup
             foreach (self::LINK_ATTRIBUTES as $name => $html) {
                 $attributes[$html] = $target->attributes->link[$name] ?? null;
             }
+
+            $attributes['download'] = self::download($target->attributes->link['download'] ?? null);
 
             $attributes['aria-current'] = $state->current ? 'page' : null;
         }

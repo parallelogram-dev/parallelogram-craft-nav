@@ -9,6 +9,7 @@ use craft\errors\SiteNotFoundException;
 use craft\web\Controller;
 use JsonException;
 use parallelogram\nav\craft\EditableMenus;
+use parallelogram\nav\craft\MenuOverviews;
 use parallelogram\nav\craft\Permissions;
 use parallelogram\nav\craft\Services;
 use parallelogram\nav\editor\EditorSite;
@@ -75,11 +76,15 @@ final class EditorController extends Controller
         $sites  = Craft::$app->getSites();
 
         $this->view->registerAssetBundle(EditorAsset::class);
+        $summary = MenuOverviews::summary($menu, $siteId, (string) $shown->uid);
 
         return $this->renderTemplate('p-nav/_editor/edit', [
             'menu'    => $menu,
+            'menus'   => Permissions::editable(Craft::$app->getUser()->getIdentity()),
             'site'    => $shown,
             'sites'   => $sites->getEditableSites(),
+            'summary' => $summary,
+            'author'  => null === $summary->saved ? null : MenuOverviews::author($summary->saved),
             'payload' => Services::editorPayload()->for(
                 $menu,
                 Services::nav()->tree($menu, $siteId),
@@ -88,10 +93,28 @@ final class EditorController extends Controller
         ]);
     }
 
+    /**
+     * The menus the user may edit, each at a glance in the primary site.
+     *
+     * @throws InvalidTreeException When a stored tree or version can't be read.
+     * @throws NotFoundHttpException|SiteNotFoundException When there is no primary site.
+     */
     public function actionIndex(): Response
     {
+        $site = EditableMenus::site(null);
+        $rows = [];
+
+        foreach (Permissions::editable(Craft::$app->getUser()->getIdentity()) as $menu) {
+            $summary = MenuOverviews::summary($menu, (int) $site->id, (string) $site->uid);
+            $rows[]  = [
+                'menu'    => $menu,
+                'summary' => $summary,
+                'author'  => null === $summary->saved ? null : MenuOverviews::author($summary->saved),
+            ];
+        }
+
         return $this->renderTemplate('p-nav/_editor/index', [
-            'menus'   => Permissions::editable(Craft::$app->getUser()->getIdentity()),
+            'rows'    => $rows,
             'isAdmin' => Craft::$app->getUser()->getIsAdmin(),
         ]);
     }

@@ -48,7 +48,31 @@ final class NodeChecksTest extends TestCase
             'element link'                   => [NodeFactory::entry('a', entryId: 3), null],
             'element without a link'         => [new Node('a', NodeKind::Element), 'its link doesn’t suit its kind.'],
             'custom URL'                     => [NodeFactory::url('a', url: '/about'), null],
+            'custom attribute'               => [self::withAttributes(['data-track' => 'nav']), null],
+            'reserved custom attribute'      => [
+                self::withAttributes(['data-ok' => '1', 'Class' => 'x']),
+                'the custom attribute “Class” is set by the menu itself.',
+            ],
+            'invalid custom attribute'       => [
+                self::withAttributes(['has space' => 'x']),
+                'the custom attribute “has space” isn’t a valid attribute name.',
+            ],
+            'attribute problem comes first'  => [
+                new Node('a', NodeKind::Element, new NodeDetails(customAttributes: ['href' => '/x'])),
+                'the custom attribute “href” is set by the menu itself.',
+            ],
         ];
+    }
+
+    /**
+     * @param array<string, string> $attributes
+     */
+    private static function withAttributes(array $attributes): Node
+    {
+        return new Node('a', NodeKind::Url, new NodeDetails(
+            link: new Link('url', '/about'),
+            customAttributes: $attributes,
+        ));
     }
 
     #[Test]

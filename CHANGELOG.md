@@ -21,3 +21,17 @@
 - Shared menus can give a node its own title on a site, or hide it there with everything below it. The overrides are stored with the shared tree under each site's UID, applied before the tree is resolved and cached for that site, and edited from a site switcher in the tree editor.
 - Version history: the latest 20 saves of each menu per site (or per shared menu) are kept in the `pnav_versions` table, with who saved each and when. A save that changes nothing adds no version. The control panel lists them, previews one read-only, and restores one as a new version; the menu's edit permission covers all three.
 - The tree editor flags element links and child-entry parents that won't show on the front end: disabled, expired, not live yet, or missing.
+- A redesigned **Menus** list: a table with each menu's item count (`N items (M hidden)`), broken links, when it was last saved and by whom, and whether it's shared, plus **New menu** and **Settings** for admins.
+- A redesigned tree editor, on craft-kit's CP UI kit: the count and last save under the heading; 48px thumbnails from Craft's own element thumbnails (or Craft's image icon); status dots, badges after the title and a muted line saying what each item links to; a **…** menu per item (edit, open in the control panel, copy link, move, indent, outdent, duplicate, delete) instead of row buttons; keyboard shortcuts (⌥ with the arrows, Enter, H, ⌘S); a grouped **Add item** menu where entries can be picked several at a time; an empty state; and an admin-only Advanced switch.
+- An item modal (craft-kit's PModal) with a footer that stays visible: the link with **Change link**, **Title in the menu**, **Open in**, **Jump to a section**, **Show in the menu**, and **More link options** (tooltip, screen reader label, relationship chips with explanations, download, ID), with the query string, class, language and custom attributes in Advanced mode.
+- Links keep Craft's Link field `id` and `download` attributes again, plus `hreflang`, and render them. A `download` of `1` downloads a file under its own name; any other value is the name to save it as.
+- Custom attributes named `href`, `class` or `aria-current`, or with names that aren't valid attribute names, are refused when a tree is saved.
+- With more than one menu, the tree editor shows the menus as Craft's own card tabs in the content pane's header (craft-kit's `pk.tabs()`), the same tabs Feed Me uses, linking to each menu's editor.
+- Each item's second line is a small outline label on a muted blue saying what it is (the entry type, category group or volume, or Web address, Email, Phone, Heading or Child entries), then its address.
+- Versions saved with no one signed in (imports and other command-line saves) read **Imported**; a version by a user who's been deleted reads **A deleted user**.
+
+### Fixed
+
+- Hidden items fade their image, title and address while their **Hidden** badge stays at full strength.
+- Empty child lists no longer show as small marks under every item; they only take up room while an item is being dragged.
+- The item count and last save show once, under the heading, with only the count in the editor's toolbar.

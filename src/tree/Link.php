@@ -21,9 +21,23 @@ use function trim;
 final readonly class Link
 {
     /**
-     * The Link field attributes a node can carry.
+     * The Link field attributes a node can carry. `urlSuffix` holds a query
+     * string and an anchor together, as Craft's Link field stores them
+     * (`?tab=residential#team`); `download` is `1` to download the file as
+     * it is named, or the name to save it as; `hreflang` names the linked
+     * page's language.
      */
-    public const array ATTRIBUTES = ['urlSuffix', 'target', 'title', 'class', 'rel', 'ariaLabel'];
+    public const array ATTRIBUTES = [
+        'urlSuffix',
+        'target',
+        'title',
+        'class',
+        'id',
+        'rel',
+        'ariaLabel',
+        'download',
+        'hreflang',
+    ];
 
     /**
      * @param array<string, string> $attributes Values for {@see ATTRIBUTES}, without empty ones.

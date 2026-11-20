@@ -66,6 +66,29 @@ final class LinkTest extends TestCase
     }
 
     #[Test]
+    public function keepsAnIdALanguageAndADownloadName(): void
+    {
+        $link = Link::fromArray([
+            'type'     => 'asset',
+            'value'    => '{asset:3:url}',
+            'id'       => 'brochure',
+            'download' => 'Brochure.pdf',
+            'hreflang' => 'fr',
+        ]);
+
+        static::assertSame(
+            [
+                'type'     => 'asset',
+                'value'    => '{asset:3:url}',
+                'id'       => 'brochure',
+                'download' => 'Brochure.pdf',
+                'hreflang' => 'fr',
+            ],
+            $link?->toArray(),
+        );
+    }
+
+    #[Test]
     public function knowsWhenItOpensANewWindow(): void
     {
         static::assertSame(
@@ -109,6 +132,7 @@ final class LinkTest extends TestCase
                 'title'     => '1',
                 'class'     => 'cta',
                 'ariaLabel' => 'About us',
+                'download'  => '1',
             ],
             $link?->toArray(),
         );

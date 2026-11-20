@@ -12,6 +12,7 @@ use parallelogram\nav\menus\Menu;
 use parallelogram\nav\menus\MenuRules;
 use parallelogram\nav\menus\NodeKind;
 use parallelogram\nav\menus\SiteMode;
+use parallelogram\nav\resolve\ElementFacts;
 use parallelogram\nav\resolve\ElementStatus;
 use parallelogram\nav\resolve\LinkStatus;
 use parallelogram\nav\test\TestAsset\Factory\NodeFactory;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\TestCase;
  * @internal
  */
 #[CoversClass(EditorPayload::class)]
+#[UsesClass(ElementFacts::class)]
 #[CoversClass(EditorSite::class)]
 #[CoversClass(ElementType::class)]
 #[UsesClass(AutoChildren::class)]
@@ -112,6 +114,10 @@ final class EditorPayloadTest extends TestCase
                 'keys'         => ['a' => 'entry:4', 'b' => 'entry:9', 'c' => 'entry:5'],
                 'titles'       => ['entry:4' => 'Projects', 'entry:9' => 'Practice'],
                 'statuses'     => ['entry:9' => 'pending', 'entry:5' => 'missing'],
+                'cards'        => [
+                    'entry:4' => (new ElementFacts())->toArray(),
+                    'entry:9' => (new ElementFacts())->toArray(),
+                ],
                 'statusLabels' => TreeElements::statusLabels(),
             ],
             $payload,

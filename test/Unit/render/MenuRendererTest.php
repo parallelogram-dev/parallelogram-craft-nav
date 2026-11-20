@@ -17,6 +17,7 @@ use parallelogram\nav\resolve\LinkedElement;
 use parallelogram\nav\resolve\ResolvedNode;
 use parallelogram\nav\resolve\Target;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -39,6 +40,19 @@ use PHPUnit\Framework\TestCase;
 #[Group('unit')]
 final class MenuRendererTest extends TestCase
 {
+    /**
+     * @return array<string, array{array<string, string>, string}>
+     */
+    public static function provideLinkAttributes(): array
+    {
+        return [
+            'id and language'         => [['id' => 'nav-x', 'hreflang' => 'fr'], ' href="/x" id="nav-x" hreflang="fr"'],
+            'download under its name' => [['download' => '1'], ' href="/x" download=""'],
+            'download under a new name' => [['download' => 'Brochure.pdf'], ' href="/x" download="Brochure.pdf"'],
+            'no download'               => [['download' => ''], ' href="/x"'],
+        ];
+    }
+
     /**
      * @return list<NavNode>
      */
@@ -101,6 +115,24 @@ final class MenuRendererTest extends TestCase
                 . '<a class="menu__link menu__link--active big" href="/projects" target="_blank" rel="noopener">Projects</a></li>'
                 . '<li class="menu__item"><span class="menu__link menu__link--passive" id="shop">Shop</span></li></ul>',
             (new MenuRenderer('menu', depth: 1))->render(self::nodes()),
+        );
+    }
+
+    /**
+     * @param array<string, string> $link
+     */
+    #[Test]
+    #[DataProvider('provideLinkAttributes')]
+    public function rendersTheLinkFieldsIdLanguageAndDownload(array $link, string $expected): void
+    {
+        $nodes = (new ActiveNodes(static fn(LinkedElement $element): object => $element))->apply(
+            [new ResolvedNode('x', NodeKind::Url, 'X', new Target('/x', attributes: new Attributes(link: $link)))],
+            new PageContext('/elsewhere'),
+        );
+
+        static::assertSame(
+            "<ul class=\"nav\"><li class=\"nav__item\"><a class=\"nav__link\"{$expected}>X</a></li></ul>",
+            (new MenuRenderer())->render($nodes),
         );
     }
 }

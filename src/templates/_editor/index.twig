@@ -1,21 +1,68 @@
 {% extends '_layouts/cp' %}
+{% import '_pk/macros' as pk %}
 
 {% set title = 'Menus'|t('p-nav') %}
 
 {% block actionButton %}
+    {{ pk.assets() }}
     {% if isAdmin %}
         <a class="btn" href="{{ cpUrl('p-nav/menus') }}">{{ 'Menu settings'|t('p-nav') }}</a>
+        <a class="btn submit add icon" href="{{ cpUrl('p-nav/menus/new') }}">{{ 'New menu'|t('p-nav') }}</a>
     {% endif %}
 {% endblock %}
 
 {% block content %}
-    {% if menus is empty %}
-        <p>{{ (isAdmin ? 'No menus yet. Add one in Menu settings.' : 'There are no menus you can edit.')|t('p-nav') }}</p>
+    {% if rows is empty %}
+        <div class="p-nav-empty">
+            <span class="p-nav-empty__icon">{{ pk.icon('sitemap') }}</span>
+            <p><strong>{{ 'No menus yet.'|t('p-nav') }}</strong><br>
+                {{ (isAdmin ? 'Add one with “New menu”, then add its items.' : 'There are no menus you can edit.')|t('p-nav') }}</p>
+        </div>
     {% else %}
-        <ul class="p-nav-menus">
-            {% for menu in menus %}
-                <li><a href="{{ cpUrl('p-nav/editor/' ~ menu.uid) }}">{{ menu.name }}</a></li>
-            {% endfor %}
-        </ul>
+        <div class="tableview">
+            <table class="data fullwidth p-nav-menus">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'Name'|t('app') }}</th>
+                        <th scope="col">{{ 'Items'|t('p-nav') }}</th>
+                        <th scope="col">{{ 'Last saved'|t('p-nav') }}</th>
+                        <th scope="col">{{ 'Sites'|t('app') }}</th>
+                        {% if isAdmin %}<th scope="col" class="thin"><span class="visually-hidden">{{ 'Settings'|t('app') }}</span></th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        {% set summary = row.summary %}
+                        <tr>
+                            <th scope="row">
+                                <a class="p-nav-menus__name" href="{{ cpUrl('p-nav/editor/' ~ row.menu.uid) }}">{{ row.menu.name }}</a>
+                                {% if summary.dead > 0 %}
+                                    {{ pk.badge(summary.dead == 1 ? '1 broken link'|t('p-nav') : '{count} broken links'|t('p-nav', { count: summary.dead }), 'warning') }}
+                                {% endif %}
+                            </th>
+                            <td>{{ pk.count(summary.total, summary.hidden, { empty: 'No items yet'|t('p-nav') }) }}</td>
+                            <td>
+                                {% if summary.saved %}
+                                    {{ summary.saved.date|timestamp('short') }}
+                                    <span class="light">{{ summary.saved.userId is null ? 'imported'|t('p-nav') : 'by {name}'|t('p-nav', { name: row.author }) }}</span>
+                                {% else %}
+                                    <span class="light">{{ 'Never'|t('p-nav') }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ row.menu.rules.isShared() ? 'Shared by every site'|t('p-nav') : 'Separate for each site'|t('p-nav') }}</td>
+                            {% if isAdmin %}
+                                <td class="thin"><a class="btn small" href="{{ cpUrl('p-nav/menus/' ~ row.menu.uid) }}" aria-label="{{ 'Settings for {menu}'|t('p-nav', { menu: row.menu.name }) }}">{{ 'Settings'|t('app') }}</a></td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
+
+    {% css %}
+        .p-nav-menus__name { font-weight: 600; margin-right: 6px; }
+        .p-nav-empty { padding: 48px 16px; text-align: center; color: var(--gray-550, var(--gray-500)); }
+        .p-nav-empty__icon { display: inline-block; font-size: 32px; color: var(--gray-300); }
+    {% endcss %}
 {% endblock %}

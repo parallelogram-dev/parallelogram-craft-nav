@@ -1,16 +1,30 @@
 {% extends '_layouts/cp' %}
 {% import '_includes/forms.twig' as forms %}
+{% import '_pk/macros' as pk %}
 
-{% set title = menu.name %}
+{% set title = 'Site Navigation'|t('p-nav') %}
+{% set docTitle = menu.name ~ ' – ' ~ title %}
 {% set crumbs = [{ label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') }] %}
-{% set linkKinds = ['element', 'url', 'email', 'phone'] %}
+{% set kindValues = payload.kinds|map(kind => kind.value) %}
+{% set linkTypes = 'element' in kindValues ? payload.types : [] %}
+{% set typeIcons = { entry: 'file-lines', category: 'folder', asset: 'image' } %}
 
 {% block actionButton %}
-    <a class="btn" href="{{ cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ site.handle) }}">{{ 'History'|t('p-nav') }}</a>
-    <button type="button" class="btn submit" data-p-nav-save disabled>{{ 'Save'|t('app') }}</button>
+    {% if currentUser.admin %}
+        <a class="btn submit add icon" href="{{ cpUrl('p-nav/menus/new') }}">{{ 'New menu'|t('p-nav') }}</a>
+    {% endif %}
 {% endblock %}
 
 {% block content %}
+    {{ pk.assets() }}
+    {% if menus|length > 1 %}
+        {% set menuTabs = {} %}
+        {% for other in menus %}
+            {% set menuTabs = menuTabs|merge({ (other.uid): { label: other.name, url: cpUrl('p-nav/editor/' ~ other.uid ~ '/' ~ site.handle) } }) %}
+        {% endfor %}
+        {{ pk.tabs(menuTabs, menu.uid, { label: 'Menus'|t('p-nav') }) }}
+    {% endif %}
+
     {% if sites|length > 1 %}
         <nav class="p-nav-sites" aria-label="{{ 'Sites'|t('p-nav') }}">
             {% for other in sites %}
@@ -18,119 +32,210 @@
             {% endfor %}
         </nav>
     {% endif %}
-    {% if menu.rules.isShared() %}
-        <p class="light">{{ payload.site.overrides
-            ? 'Every site shares this tree. Moving, adding and removing items changes every site; titles and hiding set below apply to {site} only.'|t('p-nav', { site: site.name })
-            : 'Every site shares this tree. Element links resolve in each site, with titles shown here from {site}.'|t('p-nav', { site: site.name }) }}</p>
-    {% endif %}
 
     <div class="p-nav-editor" data-p-nav-editor data-state="loading" data-payload="{{ payload|json_encode }}">
-        <div class="p-nav-editor__messages" data-p-nav-messages role="alert" aria-live="assertive"></div>
-        <p class="p-nav-editor__loading light" data-p-nav-loading>{{ 'Loading the menu…'|t('p-nav') }}</p>
-        <p class="p-nav-editor__failed error" data-p-nav-failed role="alert" hidden>{{ 'The menu couldn’t be loaded, so it can’t be edited or saved here. Reload the page; the menu itself hasn’t changed.'|t('p-nav') }}</p>
-        <ol class="p-nav-tree" data-p-nav-list aria-label="{{ menu.name }}"></ol>
-        <p class="p-nav-editor__empty light" data-p-nav-empty hidden>{{ 'No items yet.'|t('p-nav') }}</p>
-        <div class="p-nav-editor__add" data-p-nav-ready hidden>
-            <label class="visually-hidden" for="p-nav-add-kind">{{ 'Kind of item'|t('p-nav') }}</label>
-            <div class="select">
-                <select id="p-nav-add-kind" data-p-nav-add-kind>
-                    {% for kind in payload.kinds %}
-                        <option value="{{ kind.value }}">{{ kind.label|t('p-nav') }}</option>
-                    {% endfor %}
-                </select>
+        <div class="p-nav-card">
+            <div class="p-nav-toolbar">
+                <span class="p-nav-toolbar__summary">
+                    <span data-p-nav-count>{{ pk.count(summary.total, summary.hidden) }}</span>
+                    {%- if summary.saved %}<span class="light"> · {{ summary.saved.userId is null
+                        ? 'Imported {date}'|t('p-nav', { date: summary.saved.date|timestamp('short') })
+                        : 'Last saved {date} by {name}'|t('p-nav', { date: summary.saved.date|timestamp('short'), name: author }) }}</span>{% endif %}
+                    {%- if menu.rules.isShared() and payload.site.overrides %}<span class="light"> · {{ 'Titles and hiding apply to {site}; moving and adding apply to every site.'|t('p-nav', { site: site.name }) }}</span>{% endif %}
+                </span>
+                <span class="p-nav-toolbar__hint">
+                    {{ 'Drag to reorder'|t('p-nav') }}
+                    {{ pk.info('Drag an item up or down to move it. To put it inside another item, drag it below that item and move right; move left to take it back out. Items can go as many levels deep as the menu allows.'|t('p-nav'), { label: 'More about reordering'|t('p-nav') }) }}
+                </span>
+                <span class="p-nav-toolbar__actions">
+                    {% if currentUser.admin %}
+                        {% set settingsLabel = 'Settings for {menu}'|t('p-nav', { menu: menu.name }) %}
+                        <a class="btn icon p-nav-settings" href="{{ cpUrl('p-nav/menus/' ~ menu.uid) }}" title="{{ settingsLabel }}" aria-label="{{ settingsLabel }}">{{ iconSvg('gear') }}</a>
+                    {% endif %}
+                    <a class="btn" href="{{ cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ site.handle) }}">{{ 'History'|t('p-nav') }}</a>
+                    <button type="button" class="btn submit" data-p-nav-save disabled>{{ 'Save'|t('app') }}</button>
+                </span>
             </div>
-            <button type="button" class="btn add icon dashed" data-p-nav-add>{{ 'Add item'|t('p-nav') }}</button>
+            <div class="p-nav-editor__messages" data-p-nav-messages role="alert" aria-live="assertive"></div>
+            <p class="p-nav-editor__loading light" data-p-nav-loading>{{ 'Loading the menu…'|t('p-nav') }}</p>
+            <p class="p-nav-editor__failed error" data-p-nav-failed role="alert" hidden>{{ 'The menu couldn’t be loaded, so it can’t be edited or saved here. Reload the page; the menu itself hasn’t changed.'|t('p-nav') }}</p>
+            <ol class="p-nav-tree" data-p-nav-list aria-label="{{ menu.name }}"></ol>
+            <div class="p-nav-empty" data-p-nav-empty hidden>
+                <span class="p-nav-empty__icon">{{ pk.icon('sitemap') }}</span>
+                <p><strong>{{ 'No items yet.'|t('p-nav') }}</strong><br>{{ 'Add pages, links or headings, then drag them into order.'|t('p-nav') }}</p>
+            </div>
+            <div class="p-nav-addbar" data-p-nav-ready hidden>
+                <button type="button" class="btn dashed add icon" data-p-nav-add aria-haspopup="menu" aria-expanded="false">{{ 'Add item'|t('p-nav') }}</button>
+                <div class="p-nav-popover" data-p-nav-add-menu role="menu" hidden>
+                    {% if linkTypes is not empty or ('url' in kindValues) or ('email' in kindValues) or ('phone' in kindValues) %}
+                        <h6>{{ 'Link to'|t('p-nav') }}</h6>
+                        {% for type in linkTypes %}
+                            <button type="button" role="menuitem" data-add="element" data-ref-handle="{{ type.refHandle }}">
+                                {{ pk.icon(typeIcons[type.refHandle] ?? 'link') }}
+                                <span>{{ type.label }}</span>
+                                {% if type.refHandle == 'entry' %}<span class="p-nav-popover__hint">{{ 'pick several'|t('p-nav') }}</span>{% endif %}
+                            </button>
+                        {% endfor %}
+                        {% if 'url' in kindValues %}<button type="button" role="menuitem" data-add="url">{{ pk.icon('link') }}<span>{{ 'Web address'|t('p-nav') }}</span></button>{% endif %}
+                        {% if 'email' in kindValues %}<button type="button" role="menuitem" data-add="email">{{ pk.icon('envelope') }}<span>{{ 'Email'|t('p-nav') }}</span></button>{% endif %}
+                        {% if 'phone' in kindValues %}<button type="button" role="menuitem" data-add="phone">{{ pk.icon('phone') }}<span>{{ 'Phone'|t('p-nav') }}</span></button>{% endif %}
+                    {% endif %}
+                    {% if 'heading' in kindValues or 'autoChildren' in kindValues %}
+                        <hr>
+                        <h6>{{ 'Structure'|t('p-nav') }}</h6>
+                        {% if 'heading' in kindValues %}<button type="button" role="menuitem" data-add="heading">{{ pk.icon('heading') }}<span>{{ 'Heading'|t('p-nav') }}</span><span class="p-nav-popover__hint">{{ 'no link'|t('p-nav') }}</span></button>{% endif %}
+                        {% if 'autoChildren' in kindValues %}<button type="button" role="menuitem" data-add="autoChildren">{{ pk.icon('sitemap') }}<span>{{ 'Child entries'|t('p-nav') }}</span><span class="p-nav-popover__hint">{{ 'automatic'|t('p-nav') }}</span></button>{% endif %}
+                    {% endif %}
+                </div>
+            </div>
         </div>
+        <p class="p-nav-shortcuts" data-p-nav-ready hidden>
+            {{ 'Keyboard: focus an item, then'|t('p-nav') }}
+            <kbd>⌥</kbd> <kbd>↑</kbd> / <kbd>↓</kbd> {{ 'to move it'|t('p-nav') }} ·
+            <kbd>⌥</kbd> <kbd>→</kbd> {{ 'to indent'|t('p-nav') }} ·
+            <kbd>⌥</kbd> <kbd>←</kbd> {{ 'to outdent'|t('p-nav') }} ·
+            <kbd>Enter</kbd> {{ 'to edit'|t('p-nav') }}
+            {%- if payload.site.visibility %} · <kbd>H</kbd> {{ 'to hide or show'|t('p-nav') }}{% endif %} ·
+            <kbd>⌘</kbd> <kbd>S</kbd> {{ 'to save'|t('p-nav') }}
+        </p>
     </div>
 
-    <dialog class="p-nav-dialog modal" data-p-nav-dialog aria-labelledby="p-nav-dialog-title">
-        <form method="dialog" class="p-nav-dialog__form" data-p-nav-form>
-            <h2 id="p-nav-dialog-title" data-p-nav-dialog-title>{{ 'Edit item'|t('p-nav') }}</h2>
+    <div class="p-nav-popover p-nav-popover--row" data-p-nav-row-menu role="menu" hidden>
+        <button type="button" role="menuitem" data-act="edit">{{ pk.icon('pen') }}<span>{{ 'Edit'|t('app') }}</span><span class="p-nav-popover__hint">Enter</span></button>
+        <button type="button" role="menuitem" data-act="open">{{ pk.icon('arrow-up-right-from-square') }}<span>{{ 'Open in the control panel'|t('p-nav') }}</span></button>
+        <button type="button" role="menuitem" data-act="copy">{{ pk.icon('copy') }}<span>{{ 'Copy link'|t('p-nav') }}</span></button>
+        <hr>
+        <button type="button" role="menuitem" data-act="up">{{ pk.icon('arrow-up') }}<span>{{ 'Move up'|t('p-nav') }}</span><span class="p-nav-popover__hint">⌥↑</span></button>
+        <button type="button" role="menuitem" data-act="down">{{ pk.icon('arrow-down') }}<span>{{ 'Move down'|t('p-nav') }}</span><span class="p-nav-popover__hint">⌥↓</span></button>
+        <button type="button" role="menuitem" data-act="indent">{{ pk.icon('arrow-right') }}<span>{{ 'Indent'|t('p-nav') }}</span><span class="p-nav-popover__hint">⌥→</span></button>
+        <button type="button" role="menuitem" data-act="outdent">{{ pk.icon('arrow-left') }}<span>{{ 'Outdent'|t('p-nav') }}</span><span class="p-nav-popover__hint">⌥←</span></button>
+        <button type="button" role="menuitem" data-act="duplicate">{{ pk.icon('clone') }}<span>{{ 'Duplicate'|t('p-nav') }}</span></button>
+        <hr>
+        <button type="button" role="menuitem" data-act="delete" class="p-nav-popover__danger">{{ pk.icon('trash') }}<span>{{ 'Delete'|t('app') }}</span></button>
+    </div>
 
-            {{ forms.textField({
-                label: 'Title'|t('p-nav'),
-                instructions: 'Leave blank to use the linked element’s own title.'|t('p-nav'),
-                id: 'p-nav-title',
-                name: 'title',
-            }) }}
+    <template id="p-nav-icons">
+        {%- for name in ['grip-dots-vertical', 'eye', 'eye-slash', 'ellipsis', 'image', 'link', 'envelope', 'phone', 'heading', 'sitemap'] -%}
+            <span data-icon="{{ name }}">{{ iconSvg(name) }}</span>
+        {%- endfor -%}
+    </template>
 
-            {% if payload.site.overrides %}
-                <fieldset data-p-nav-site-fields>
-                    <legend class="h3">{{ 'On {site}'|t('p-nav', { site: site.name }) }}</legend>
+    {% embed '_pk/modal' with { id: 'p-nav-item', title: 'Edit item'|t('p-nav'), primaryLabel: 'Apply'|t('p-nav'), dangerLabel: 'Delete item'|t('p-nav') } %}
+        {% block body %}
+            {% import '_includes/forms.twig' as forms %}
+            <form class="p-nav-form" data-p-nav-form novalidate>
+                <div class="field" data-p-nav-kinds="element autoChildren">
+                    <div class="heading"><label data-p-nav-link-label>{{ 'Links to'|t('p-nav') }}</label></div>
+                    <div class="p-nav-chip" data-p-nav-chip>
+                        <span class="p-nav-chip__thumb" data-p-nav-chip-thumb></span>
+                        <span class="p-nav-chip__text">
+                            <span class="p-nav-chip__title"><span class="status" data-p-nav-chip-status></span><span data-p-nav-chip-title>{{ 'Nothing chosen yet'|t('p-nav') }}</span></span>
+                            <span class="p-nav-chip__meta light" data-p-nav-chip-meta></span>
+                        </span>
+                        <button type="button" class="btn small" data-p-nav-change>{{ 'Change link'|t('p-nav') }}</button>
+                    </div>
+                </div>
+
+                <div data-p-nav-kinds="url">
+                    {{ forms.textField({ label: 'Web address'|t('p-nav'), instructions: 'A full address such as https://example.com, or one starting with /.'|t('p-nav'), id: 'p-nav-url', name: 'url', type: 'url' }) }}
+                </div>
+                <div data-p-nav-kinds="email">
+                    {{ forms.textField({ label: 'Email address'|t('p-nav'), id: 'p-nav-email', name: 'email', type: 'email' }) }}
+                </div>
+                <div data-p-nav-kinds="phone">
+                    {{ forms.textField({ label: 'Phone number'|t('p-nav'), id: 'p-nav-phone', name: 'phone', type: 'tel' }) }}
+                </div>
+
+                {{ forms.textField({
+                    label: 'Title in the menu'|t('p-nav'),
+                    instructions: 'Leave blank to use the page’s own title, which updates if it’s renamed.'|t('p-nav'),
+                    id: 'p-nav-title',
+                    name: 'title',
+                }) }}
+
+                {% if payload.site.overrides %}
                     {{ forms.textField({
                         label: 'Title on {site}'|t('p-nav', { site: site.name }),
-                        instructions: 'Leave blank to use the title above.'|t('p-nav'),
+                        instructions: 'Leave blank to use the title above on this site too.'|t('p-nav'),
                         id: 'p-nav-site-title',
                         name: 'siteTitle',
                     }) }}
-                    {{ forms.checkboxField({ label: 'Hide on {site}, with everything below it'|t('p-nav', { site: site.name }), id: 'p-nav-site-hidden', name: 'siteHidden', value: '1' }) }}
-                </fieldset>
-            {% endif %}
+                {% endif %}
 
-            <div data-p-nav-kinds="element">
-                {{ forms.selectField({
-                    label: 'Element type'|t('p-nav'),
-                    id: 'p-nav-ref-handle',
-                    name: 'refHandle',
-                    options: payload.types|map((type) => { label: type.label, value: type.refHandle }),
-                }) }}
-                <div class="field">
-                    <div class="heading"><label>{{ 'Element'|t('p-nav') }}</label></div>
-                    <div class="input p-nav-dialog__element">
-                        <span data-p-nav-element-label class="light">{{ 'None chosen'|t('p-nav') }}</span>
-                        <button type="button" class="btn small" data-p-nav-choose="element">{{ 'Choose'|t('app') }}</button>
+                <div data-p-nav-kinds="autoChildren">
+                    {{ forms.textField({ label: 'Levels'|t('p-nav'), instructions: 'How many levels of child entries to list.'|t('p-nav'), id: 'p-nav-depth', name: 'depth', type: 'number', min: 1, size: 4 }) }}
+                    <div data-pk-advanced>
+                        {{ forms.textField({ label: 'Leave out entries switched on in'|t('p-nav'), instructions: 'The handle of a lightswitch field, such as hideFromNavigation.'|t('p-nav'), id: 'p-nav-exclude', name: 'excludeField', code: true }) }}
                     </div>
                 </div>
-            </div>
 
-            <div data-p-nav-kinds="url">
-                {{ forms.textField({ label: 'URL'|t('p-nav'), instructions: 'An absolute URL, or one starting with /, # or ?.'|t('p-nav'), id: 'p-nav-url', name: 'url', code: true }) }}
-            </div>
-            <div data-p-nav-kinds="email">
-                {{ forms.textField({ label: 'Email address'|t('p-nav'), id: 'p-nav-email', name: 'email', type: 'email' }) }}
-            </div>
-            <div data-p-nav-kinds="phone">
-                {{ forms.textField({ label: 'Phone number'|t('p-nav'), id: 'p-nav-phone', name: 'phone', type: 'tel' }) }}
-            </div>
-
-            <div data-p-nav-kinds="autoChildren">
-                <div class="field">
-                    <div class="heading"><label>{{ 'Parent entry'|t('p-nav') }}</label></div>
-                    <div class="instructions"><p>{{ 'Its live children are listed in structure order.'|t('p-nav') }}</p></div>
-                    <div class="input p-nav-dialog__element">
-                        <span data-p-nav-auto-label class="light">{{ 'None chosen'|t('p-nav') }}</span>
-                        <button type="button" class="btn small" data-p-nav-choose="auto">{{ 'Choose'|t('app') }}</button>
-                    </div>
+                <div class="p-nav-form__pair" data-p-nav-kinds="element url email phone">
+                    {{ forms.selectField({
+                        label: 'Open in'|t('p-nav'),
+                        id: 'p-nav-open',
+                        name: 'open',
+                        options: [
+                            { label: 'The same window'|t('p-nav'), value: '' },
+                            { label: 'A new window or tab'|t('p-nav'), value: '_blank' },
+                        ],
+                    }) }}
+                    {{ forms.textField({ label: 'Jump to a section'|t('p-nav'), instructions: 'The section’s ID on the page, e.g. team.'|t('p-nav'), id: 'p-nav-anchor', name: 'anchor' }) }}
                 </div>
-                {{ forms.textField({ label: 'Levels'|t('p-nav'), id: 'p-nav-depth', name: 'depth', type: 'number', min: 1, size: 4 }) }}
-                {{ forms.textField({ label: 'Exclude field'|t('p-nav'), instructions: 'Handle of a lightswitch field that leaves an entry out when on.'|t('p-nav'), id: 'p-nav-exclude', name: 'excludeField', code: true }) }}
-            </div>
 
-            <fieldset data-p-nav-kinds="{{ linkKinds|join(' ') }}">
-                <legend class="h3">{{ 'Link attributes'|t('p-nav') }}</legend>
-                {{ forms.checkboxField({ label: 'Open in a new window'|t('p-nav'), id: 'p-nav-new-window', name: 'newWindow', value: '1' }) }}
-                {{ forms.textField({ label: 'URL suffix'|t('p-nav'), id: 'p-nav-url-suffix', name: 'urlSuffix', code: true }) }}
-                {{ forms.textField({ label: 'Title attribute'|t('p-nav'), id: 'p-nav-title-attr', name: 'linkTitle' }) }}
-                {{ forms.textField({ label: 'Class'|t('p-nav'), id: 'p-nav-class', name: 'class', code: true }) }}
-                {{ forms.textField({ label: 'Rel'|t('p-nav'), id: 'p-nav-rel', name: 'rel', code: true }) }}
-                {{ forms.textField({ label: 'ARIA label'|t('p-nav'), id: 'p-nav-aria-label', name: 'ariaLabel' }) }}
-            </fieldset>
+                {% if payload.site.visibility %}
+                    <div class="field">
+                        <button type="button" class="pk-switch" role="switch" aria-checked="true" data-p-nav-shown>{{ payload.site.overrides ? 'Show on {site}'|t('p-nav', { site: site.name }) : 'Show in the menu'|t('p-nav') }}</button>
+                    </div>
+                {% endif %}
 
-            {{ forms.textareaField({
-                label: 'Custom attributes'|t('p-nav'),
-                instructions: 'One per line, as `name=value`.'|t('p-nav'),
-                id: 'p-nav-attributes',
-                name: 'attributes',
-                rows: 3,
-                code: true,
-            }) }}
+                <details class="p-nav-more" data-p-nav-kinds="element url email phone">
+                    <summary>{{ 'More link options'|t('p-nav') }}</summary>
+                    <div class="p-nav-form__pair">
+                        {{ forms.textField({ label: 'Tooltip on hover'|t('p-nav'), instructions: 'The link’s title attribute.'|t('p-nav'), id: 'p-nav-link-title', name: 'linkTitle' }) }}
+                        {{ forms.textField({ label: 'Screen reader label'|t('p-nav'), instructions: 'Read instead of the link text (ARIA label).'|t('p-nav'), id: 'p-nav-aria-label', name: 'ariaLabel' }) }}
+                    </div>
+                    <div class="field">
+                        <div class="heading"><label id="p-nav-rel-label">{{ 'Relationship'|t('p-nav') }}</label></div>
+                        <div class="instructions"><p>{{ 'How search engines and browsers should treat this link (rel).'|t('p-nav') }}</p></div>
+                        <div class="p-nav-chips" role="group" aria-labelledby="p-nav-rel-label" data-p-nav-rel>
+                            {% for value, help in {
+                                nofollow: 'Don’t pass search ranking to the page.',
+                                sponsored: 'A paid, sponsored or affiliate link.',
+                                ugc: 'Content written by users, such as comments.',
+                                noopener: 'Added automatically when it opens in a new window.',
+                                noreferrer: 'Don’t tell the other site where the visitor came from.',
+                                external: 'A link to another website.',
+                                me: 'A link to one of your own profiles elsewhere.',
+                            } %}
+                                <button type="button" class="p-nav-chips__chip" aria-pressed="false" data-value="{{ value }}" data-help="{{ help|t('p-nav') }}">{{ value }}</button>
+                            {% endfor %}
+                        </div>
+                        <p class="p-nav-chips__help light" data-p-nav-rel-help aria-live="polite"></p>
+                    </div>
+                    <div class="p-nav-form__pair">
+                        <div data-p-nav-download hidden>
+                            {{ forms.checkboxField({ label: 'Download the file instead of opening it'|t('p-nav'), id: 'p-nav-download', name: 'download', value: '1' }) }}
+                            {{ forms.textField({ label: 'Save it as'|t('p-nav'), instructions: 'Leave blank to keep the file’s own name.'|t('p-nav'), id: 'p-nav-download-name', name: 'downloadName' }) }}
+                        </div>
+                        {{ forms.textField({ label: 'ID'|t('p-nav'), instructions: 'For styling, or for linking to this item.'|t('p-nav'), id: 'p-nav-id', name: 'linkId', code: true }) }}
+                    </div>
+                    <div data-pk-advanced>
+                        <div class="p-nav-form__pair">
+                            {{ forms.textField({ label: 'Add to the address'|t('p-nav'), instructions: 'A query string, e.g. ?tab=residential.'|t('p-nav'), id: 'p-nav-query', name: 'query', code: true }) }}
+                            {{ forms.textField({ label: 'CSS class'|t('p-nav'), id: 'p-nav-class', name: 'class', code: true }) }}
+                        </div>
+                        {{ forms.textField({ label: 'Language of the linked page'|t('p-nav'), instructions: 'hreflang, e.g. fr.'|t('p-nav'), id: 'p-nav-hreflang', name: 'hreflang', code: true, size: 10 }) }}
+                    </div>
+                </details>
 
-            <div class="buttons">
-                <button type="submit" value="cancel" class="btn">{{ 'Cancel'|t('app') }}</button>
-                <button type="submit" value="apply" class="btn submit">{{ 'Apply'|t('p-nav') }}</button>
-            </div>
-        </form>
-    </dialog>
+                <div class="field" data-pk-advanced>
+                    <div class="heading"><label>{{ 'Custom attributes'|t('p-nav') }}</label></div>
+                    <div class="instructions"><p>{{ 'Extra attributes for the link, such as data-track. href, class and aria-current are set by the menu.'|t('p-nav') }}</p></div>
+                    <div data-p-nav-attributes></div>
+                </div>
+            </form>
+        {% endblock %}
+    {% endembed %}
 
     <noscript><p class="error">{{ 'The menu editor needs JavaScript.'|t('p-nav') }}</p></noscript>
 

@@ -11,7 +11,8 @@ use parallelogram\nav\tree\Tree;
 /**
  * What the control panel tree editor starts from: the menu's rules, the
  * stored tree, the titles of the elements it names (shown where a node has
- * no title of its own), which of them won't show on the front end and why
+ * no title of its own) and their cards (thumbnail, URL, group, type, edit
+ * page), which of them won't show on the front end and why
  * ({@see TreeElements}), the element types editors can link, and, for a
  * shared menu, the site whose titles and hiding are being edited: hiding
  * (`visibility`) in any shared menu, titles too (`overrides`) only when
@@ -41,6 +42,7 @@ final readonly class EditorPayload
      *     keys: array<string, string>,
      *     titles: array<string, string>,
      *     statuses: array<string, string>,
+     *     cards: array<string, array{thumb: string|null, url: string, group: string, type: string, editUrl: string}>,
      *     statusLabels: array<string, string>,
      *     tree: list<array<string, mixed>>,
      * }
@@ -79,6 +81,7 @@ final readonly class EditorPayload
             'keys'         => $elements->keys,
             'titles'       => $elements->titles,
             'statuses'     => $elements->statuses,
+            'cards'        => $elements->cards,
             'statusLabels' => TreeElements::statusLabels(),
             'tree'         => $tree->toArray(),
         ];

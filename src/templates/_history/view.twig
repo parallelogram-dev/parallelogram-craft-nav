@@ -26,7 +26,7 @@
 {% endmacro %}
 
 {% block content %}
-    <p class="light">{{ 'Saved by {author}. This is how the tree was stored; nothing here changes the menu until you restore it.'|t('p-nav', { author: author }) }}</p>
+    <p class="light">{{ (version.saved.userId is null ? 'Imported.'|t('p-nav') : 'Saved by {author}.'|t('p-nav', { author: author })) ~ ' ' ~ 'This is how the tree was stored; nothing here changes the menu until you restore it.'|t('p-nav') }}</p>
 
     {% if payload.tree is empty %}
         <p>{{ 'This version has no items.'|t('p-nav') }}</p>

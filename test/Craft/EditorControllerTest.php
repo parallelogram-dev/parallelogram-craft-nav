@@ -34,6 +34,7 @@ use yii\web\Response;
 use function array_map;
 use function count;
 use function json_encode;
+use function preg_match;
 use function str_contains;
 
 use const JSON_THROW_ON_ERROR;
@@ -170,6 +171,20 @@ final class EditorControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function leavesOutTabsWithOnlyOneMenu(): void
+    {
+        $menu = self::menu();
+
+        static::assertStringNotContainsString(
+            'pane-header',
+            $this->render($this->get('p-nav/editor/edit', ['uid' => $menu->uid])),
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function letsAUserEditAMenuTheyAreGranted(): void
     {
         $menu                = self::menu();
@@ -186,13 +201,87 @@ final class EditorControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function linksToEveryEditableMenuInCraftsCardTabs(): void
+    {
+        $menu   = self::menu();
+        $footer = new Menu(
+            '5c6d7e8f-9a0b-4c1d-8e2f-3a4b5c6d7e8f',
+            'footer',
+            'Footer',
+            new MenuRules([NodeKind::Url], SiteMode::Shared),
+        );
+        Services::menus()->save($footer);
+
+        $html = $this->render($this->get('p-nav/editor/edit', ['uid' => $menu->uid]));
+
+        static::assertSame(
+            [true, true, true],
+            [
+                str_contains($html, '<header id="content-header" class="pane-header">'),
+                1 === preg_match(
+                    "#<a id=\"tab-{$menu->uid}\" class=\"sel\"[^>]*href=\"[^\"]*/p-nav/editor/{$menu->uid}/default\"#",
+                    $html,
+                ),
+                1 === preg_match(
+                    "#<a id=\"tab-{$footer->uid}\"[^>]*href=\"[^\"]*/p-nav/editor/{$footer->uid}/default\"#",
+                    $html,
+                ),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function listsHowFullEachMenuIsAndWhoSavedIt(): void
+    {
+        $menu  = self::menu(SiteMode::Independent);
+        $draft = (int) $this->makePage('Draft', enabled: false)->id;
+        $this->save([
+            'menuId' => self::MAIN,
+            'tree'   => [
+                NodeFactory::url('a', url: '/')->toArray(),
+                NodeFactory::entry('b', entryId: $draft)->toArray(),
+            ],
+        ]);
+        $name = (string) Craft::$app->getUser()->getIdentity()?->getName();
+
+        $list   = $this->render($this->get('p-nav/editor/index'));
+        $editor = $this->render($this->get('p-nav/editor/edit', ['uid' => $menu->uid]));
+
+        static::assertSame(
+            [true, true, true, true, true],
+            [
+                str_contains($list, '<span class="pk-count">2 items</span>'),
+                str_contains($list, '1 broken link'),
+                str_contains($list, 'Separate for each site'),
+                str_contains($list, "by {$name}"),
+                str_contains($editor, "by {$name}"),
+            ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function listsTheMenusTheUserMayEdit(): void
     {
         self::menu();
 
         $html = $this->render($this->get('p-nav/editor/index'));
 
-        static::assertStringContainsString('p-nav/editor/' . self::MAIN, $html);
+        static::assertSame(
+            [true, true, true, true, true],
+            [
+                str_contains($html, 'p-nav/editor/' . self::MAIN),
+                str_contains($html, 'No items yet'),
+                str_contains($html, 'Never'),
+                str_contains($html, 'Shared by every site'),
+                str_contains($html, 'p-nav/menus/' . self::MAIN),
+            ],
+        );
     }
 
     /**
@@ -240,11 +329,12 @@ final class EditorControllerTest extends TestCase
         $html = $this->render($this->get('p-nav/editor/edit', ['uid' => self::MAIN]));
 
         static::assertSame(
-            [true, true, true],
+            [true, true, true, true],
             [
                 str_contains($html, 'data-p-nav-editor'),
                 str_contains($html, "entry:{$id}"),
-                str_contains($html, 'Every site shares this tree'),
+                str_contains($html, '<span class="pk-count">1 item</span>'),
+                str_contains($html, ' · Imported '),
             ],
         );
     }
@@ -351,6 +441,15 @@ final class EditorControllerTest extends TestCase
             $tree,
             Services::nav()->tree($menu, (int) Craft::$app->getSites()->getPrimarySite()->id)->toArray(),
         );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsAnEmptyListWhenThereAreNoMenus(): void
+    {
+        static::assertStringContainsString('No menus yet.', $this->render($this->get('p-nav/editor/index')));
     }
 
     /**

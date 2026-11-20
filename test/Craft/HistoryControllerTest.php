@@ -131,7 +131,7 @@ final class HistoryControllerTest extends TestCase
             [
                 str_contains($html, "/version/{$older}"),
                 str_contains($html, "/version/{$newer}"),
-                str_contains($html, 'Command line or a deleted user'),
+                str_contains($html, 'Imported'),
             ],
         );
     }
@@ -147,7 +147,7 @@ final class HistoryControllerTest extends TestCase
 
         $html = $this->render($this->get('p-nav/history/index', ['uid' => self::MAIN]));
 
-        static::assertStringNotContainsString('Command line or a deleted user', $html);
+        static::assertStringNotContainsString('Imported', $html);
     }
 
     /**

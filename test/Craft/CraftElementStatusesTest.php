@@ -10,6 +10,7 @@ use DateTime;
 use Override;
 use parallelogram\nav\craft\CraftElementLookup;
 use parallelogram\nav\craft\CraftElementStatuses;
+use parallelogram\nav\craft\ElementCards;
 use parallelogram\nav\craft\ElementLoader;
 use parallelogram\nav\resolve\ElementStatus;
 use parallelogram\nav\resolve\LinkStatus;
@@ -83,10 +84,26 @@ final class CraftElementStatusesTest extends TestCase
 
         static::assertEquals(
             [
-                "entry:{$live->id}"     => new ElementStatus(self::title($live), LinkStatus::Live),
-                "entry:{$disabled->id}" => new ElementStatus(self::title($disabled), LinkStatus::Disabled),
-                "entry:{$pending->id}"  => new ElementStatus(self::title($pending), LinkStatus::Pending),
-                "entry:{$expired->id}"  => new ElementStatus(self::title($expired), LinkStatus::Expired),
+                "entry:{$live->id}"     => new ElementStatus(
+                    self::title($live),
+                    LinkStatus::Live,
+                    ElementCards::facts($live),
+                ),
+                "entry:{$disabled->id}" => new ElementStatus(
+                    self::title($disabled),
+                    LinkStatus::Disabled,
+                    ElementCards::facts($disabled),
+                ),
+                "entry:{$pending->id}"  => new ElementStatus(
+                    self::title($pending),
+                    LinkStatus::Pending,
+                    ElementCards::facts($pending),
+                ),
+                "entry:{$expired->id}"  => new ElementStatus(
+                    self::title($expired),
+                    LinkStatus::Expired,
+                    ElementCards::facts($expired),
+                ),
             ],
             $found,
         );

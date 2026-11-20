@@ -1,4 +1,15 @@
 {% import '_includes/forms' as forms %}
+{% import '_pk/macros' as pk %}
+
+{% if currentUser.admin %}
+    {{ pk.assets() }}
+    <div class="field">
+        <div class="heading"><label>{{ 'Advanced mode'|t('p-nav') }}</label></div>
+        <div class="instructions"><p>{{ 'Shows technical options in the menu editor, such as CSS classes, query strings and custom attributes. It only changes your own view, and applies to every Parallelogram plugin.'|t('p-nav') }}</p></div>
+        {{ pk.advancedSwitch('p-nav') }}
+    </div>
+    <hr>
+{% endif %}
 
 {{ forms.textField({
     label: 'Active relation field'|t('p-nav'),

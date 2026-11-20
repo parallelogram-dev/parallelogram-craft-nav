@@ -6,6 +6,7 @@ namespace parallelogram\nav\test\Unit\editor;
 
 use parallelogram\nav\editor\TreeElements;
 use parallelogram\nav\menus\NodeKind;
+use parallelogram\nav\resolve\ElementFacts;
 use parallelogram\nav\resolve\ElementStatus;
 use parallelogram\nav\resolve\LinkStatus;
 use parallelogram\nav\test\TestAsset\Factory\NodeFactory;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  * @internal
  */
 #[CoversClass(TreeElements::class)]
+#[CoversClass(ElementFacts::class)]
 #[UsesClass(AutoChildren::class)]
 #[UsesClass(ElementRef::class)]
 #[UsesClass(ElementStatus::class)]
@@ -52,10 +54,15 @@ final class TreeElementsTest extends TestCase
     public function flagsElementsThatWontShowWithTheMissingOnesIncluded(): void
     {
         $lookup = new StaticElementStatuses([
-            'entry:4' => new ElementStatus('Projects', LinkStatus::Live),
+            'entry:4' => new ElementStatus(
+                'Projects',
+                LinkStatus::Live,
+                new ElementFacts('/t.jpg', 'https://x.test/project', 'Pages', 'Entry', '/admin/4'),
+            ),
             'entry:5' => new ElementStatus('Old news', LinkStatus::Expired),
             'entry:9' => new ElementStatus('Practice', LinkStatus::Disabled),
         ]);
+        $none = (new ElementFacts())->toArray();
         $tree = new Tree([
             NodeFactory::entry('a', entryId: 4, children: [NodeFactory::auto('b', entryId: 9)]),
             NodeFactory::entry('c', entryId: 5),
@@ -67,6 +74,17 @@ final class TreeElementsTest extends TestCase
                 ['a' => 'entry:4', 'b' => 'entry:9', 'c' => 'entry:5', 'd' => 'entry:6'],
                 ['entry:4' => 'Projects', 'entry:9' => 'Practice', 'entry:5' => 'Old news'],
                 ['entry:9' => 'disabled', 'entry:5' => 'expired', 'entry:6' => 'missing'],
+                [
+                    'entry:4' => [
+                        'thumb'   => '/t.jpg',
+                        'url'     => 'https://x.test/project',
+                        'group'   => 'Pages',
+                        'type'    => 'Entry',
+                        'editUrl' => '/admin/4',
+                    ],
+                    'entry:9' => $none,
+                    'entry:5' => $none,
+                ],
             ),
             TreeElements::of($tree, siteId: 2, lookup: $lookup),
         );

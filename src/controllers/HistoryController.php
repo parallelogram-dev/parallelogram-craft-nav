@@ -10,6 +10,7 @@ use craft\helpers\UrlHelper;
 use craft\web\Controller;
 use JsonException;
 use parallelogram\nav\craft\EditableMenus;
+use parallelogram\nav\craft\MenuOverviews;
 use parallelogram\nav\craft\Services;
 use parallelogram\nav\editor\EditorSite;
 use parallelogram\nav\history\Version;
@@ -40,12 +41,7 @@ final class HistoryController extends Controller
      */
     private static function author(Version $version): string
     {
-        $userId = $version->saved->userId;
-        $user   = null === $userId ? null : Craft::$app->getUsers()->getUserById($userId);
-
-        return null === $user
-            ? Craft::t('p-nav', message: 'Command line or a deleted user')
-            : $user->getName();
+        return MenuOverviews::author($version->saved);
     }
 
     /**

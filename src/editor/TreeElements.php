@@ -14,9 +14,9 @@ use function array_values;
 
 /**
  * The elements a tree names, as the editor shows them: which element each
- * node names, each element's title, and the status of each one that won't
- * show on the front end (missing ones included), keyed by
- * `{refHandle}:{id}`.
+ * node names, each element's title and card (thumbnail, URL, group, type
+ * and edit page), and the status of each one that won't show on the front
+ * end (missing ones included), keyed by `{refHandle}:{id}`.
  *
  * @api
  */
@@ -26,11 +26,13 @@ final readonly class TreeElements
      * @param array<string, string> $keys Element keys, keyed by the ID of the node naming the element.
      * @param array<string, string> $titles
      * @param array<string, string> $statuses {@see LinkStatus} values.
+     * @param array<string, array{thumb: string|null, url: string, group: string, type: string, editUrl: string}> $cards
      */
     public function __construct(
         public array $keys = [],
         public array $titles = [],
         public array $statuses = [],
+        public array $cards = [],
     ) {}
 
     public static function of(Tree $tree, int $siteId, ElementStatusLookupInterface $lookup): self
@@ -43,6 +45,7 @@ final readonly class TreeElements
         $keys     = [];
         $titles   = [];
         $statuses = [];
+        $cards    = [];
 
         foreach ($refs as $nodeId => $ref) {
             $key           = $ref->key();
@@ -52,6 +55,7 @@ final readonly class TreeElements
 
             if (null !== $element) {
                 $titles[$key] = $element->title;
+                $cards[$key]  = $element->facts->toArray();
             }
 
             if (LinkStatus::Live !== $status) {
@@ -59,7 +63,7 @@ final readonly class TreeElements
             }
         }
 
-        return new self($keys, $titles, $statuses);
+        return new self($keys, $titles, $statuses, $cards);
     }
 
     /**

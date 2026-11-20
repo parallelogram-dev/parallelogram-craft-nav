@@ -14,8 +14,8 @@ use parallelogram\nav\resolve\LinkStatus;
 /**
  * Loads the elements a tree names in one site whatever their status, so the
  * editor can flag the ones that won't show: disabled, expired or not live
- * yet. Deleted elements, and elements that aren't in the site, aren't
- * found at all.
+ * yet, with what the editor shows about each ({@see ElementCards}). Deleted
+ * elements, and elements that aren't in the site, aren't found at all.
  *
  * @internal
  */
@@ -39,6 +39,7 @@ final readonly class CraftElementStatuses implements ElementStatusLookupInterfac
             $found[$key] = new ElementStatus(
                 CraftElementLookup::linked($element)->title,
                 LinkStatus::fromCraft($element->getStatus()),
+                ElementCards::facts($element),
             );
         }
 
