@@ -11,7 +11,7 @@ Navigation menus for Craft CMS 5. Menus are defined in project config, so they d
 
 ## Menus
 
-Admins create menus under **Menus → Menu settings** in the control panel (where admin changes are allowed). Each menu has:
+Admins create menus with **New menu** in the editor's header, and change one with the cog beside its History button (where admin changes are allowed). Each menu has:
 
 - **Name** and **handle**, the handle being what templates use.
 - **Sites**: *shared* (one tree, with links resolved in each site) or *independent* (a separate tree per site).
@@ -53,7 +53,7 @@ Disabled, expired, not-yet-live and deleted elements are left out on the front e
 
 ### Permissions
 
-Each menu gets an **Edit “{menu}”** permission (`p-nav:edit:{menuUid}`) under **Parallelogram Nav** in user and group permissions. It covers editing the tree, its per-site titles and hiding, its history and restoring a version. Admins can edit every menu. Creating, changing and deleting menus themselves stays with admins, under **Menu settings**.
+Each menu gets an **Edit “{menu}”** permission (`p-nav:edit:{menuUid}`) under **Parallelogram Nav** in user and group permissions. It covers editing the tree, its per-site titles and hiding, its history and restoring a version. Admins can edit every menu. Creating, changing and deleting menus themselves stays with admins, through **New menu** and each menu's settings.
 
 ## Templates
 

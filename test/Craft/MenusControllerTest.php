@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace parallelogram\nav\test\Craft;
 
+use Craft;
 use Override;
 use parallelogram\nav\controllers\MenusController;
 use parallelogram\nav\craft\Services;
@@ -81,17 +82,6 @@ final class MenusControllerTest extends TestCase
         $html = $this->render($this->get('p-nav/menus/edit', ['uid' => self::MAIN]));
 
         static::assertStringContainsString('value="Main menu"', $html);
-    }
-
-    /**
-     * @throws Throwable
-     */
-    #[Test]
-    public function listsMenus(): void
-    {
-        self::main();
-
-        static::assertStringContainsString('Main menu', $this->render($this->get('p-nav/menus/index')));
     }
 
     /**
@@ -185,6 +175,15 @@ final class MenusControllerTest extends TestCase
     /**
      * @throws Throwable
      */
+    #[Test]
+    public function sendsTheOldListOfMenusToTheEditor(): void
+    {
+        static::assertStringEndsWith('p-nav', (string) $this->get('p-nav/menus/index')->getHeaders()->get('Location'));
+    }
+
+    /**
+     * @throws Throwable
+     */
     #[Override]
     protected function setUp(): void
     {
@@ -198,6 +197,9 @@ final class MenusControllerTest extends TestCase
     #[Override]
     protected function tearDown(): void
     {
+        $response = self::response(Craft::$app->getResponse());
+        $response->setStatusCode(200);
+        $response->getHeaders()->remove('Location');
         $this->tearDownCpRequest();
         $this->tearDownCraft();
     }
