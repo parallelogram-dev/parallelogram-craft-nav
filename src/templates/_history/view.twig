@@ -2,7 +2,7 @@
 
 {% set title = 'Version saved {date}'|t('p-nav', { date: version.saved.date|datetime('short') }) %}
 {% set crumbs = [
-    { label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') },
+    { label: 'Navigation'|t('p-nav'), url: cpUrl('p-nav') },
     { label: menu.name, url: cpUrl('p-nav/editor/' ~ menu.uid ~ '/' ~ site.handle) },
     { label: 'History'|t('p-nav'), url: cpUrl('p-nav/history/' ~ menu.uid ~ '/' ~ site.handle) },
 ] %}

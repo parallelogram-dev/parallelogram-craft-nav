@@ -193,7 +193,22 @@ final class EditorControllerTest extends TestCase
 
         static::assertStringContainsString(
             'p-nav/editor/' . self::MAIN,
-            $this->render($this->get('p-nav/editor/index')),
+            (string) $this->get('p-nav/editor/index')->getHeaders()->get('Location'),
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function linksBackToNavigationFromTheEditor(): void
+    {
+        $menu = self::menu();
+        $html = $this->render($this->get('p-nav/editor/edit', ['uid' => $menu->uid]));
+
+        static::assertSame(
+            [true, true],
+            [str_contains($html, '<span>Navigation</span>'), str_contains($html, "<span>{$menu->name}</span>")],
         );
     }
 
@@ -226,60 +241,6 @@ final class EditorControllerTest extends TestCase
                     "#<a id=\"tab-{$footer->uid}\"[^>]*href=\"[^\"]*/p-nav/editor/{$footer->uid}/default\"#",
                     $html,
                 ),
-            ],
-        );
-    }
-
-    /**
-     * @throws Throwable
-     */
-    #[Test]
-    public function listsHowFullEachMenuIsAndWhoSavedIt(): void
-    {
-        $menu  = self::menu(SiteMode::Independent);
-        $draft = (int) $this->makePage('Draft', enabled: false)->id;
-        $this->save([
-            'menuId' => self::MAIN,
-            'tree'   => [
-                NodeFactory::url('a', url: '/')->toArray(),
-                NodeFactory::entry('b', entryId: $draft)->toArray(),
-            ],
-        ]);
-        $name = (string) Craft::$app->getUser()->getIdentity()?->getName();
-
-        $list   = $this->render($this->get('p-nav/editor/index'));
-        $editor = $this->render($this->get('p-nav/editor/edit', ['uid' => $menu->uid]));
-
-        static::assertSame(
-            [true, true, true, true, true],
-            [
-                str_contains($list, '<span class="pk-count">2 items</span>'),
-                str_contains($list, '1 broken link'),
-                str_contains($list, 'Separate for each site'),
-                str_contains($list, "by {$name}"),
-                str_contains($editor, "by {$name}"),
-            ],
-        );
-    }
-
-    /**
-     * @throws Throwable
-     */
-    #[Test]
-    public function listsTheMenusTheUserMayEdit(): void
-    {
-        self::menu();
-
-        $html = $this->render($this->get('p-nav/editor/index'));
-
-        static::assertSame(
-            [true, true, true, true, true],
-            [
-                str_contains($html, 'p-nav/editor/' . self::MAIN),
-                str_contains($html, 'No items yet'),
-                str_contains($html, 'Never'),
-                str_contains($html, 'Shared by every site'),
-                str_contains($html, 'p-nav/menus/' . self::MAIN),
             ],
         );
     }
@@ -336,6 +297,20 @@ final class EditorControllerTest extends TestCase
                 str_contains($html, '<span class="pk-count">1 item</span>'),
                 str_contains($html, ' · Imported '),
             ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function opensTheFirstMenuTheUserMayEdit(): void
+    {
+        self::menu();
+
+        static::assertStringContainsString(
+            'p-nav/editor/' . self::MAIN,
+            (string) $this->get('p-nav/editor/index')->getHeaders()->get('Location'),
         );
     }
 
@@ -447,9 +422,46 @@ final class EditorControllerTest extends TestCase
      * @throws Throwable
      */
     #[Test]
+    public function saysThereAreNoMenusYet(): void
+    {
+        static::assertStringContainsString('No menus yet.', $this->render($this->get('p-nav/editor/index')));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
     public function showsAnEmptyListWhenThereAreNoMenus(): void
     {
         static::assertStringContainsString('No menus yet.', $this->render($this->get('p-nav/editor/index')));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function showsHowFullTheMenuIsAndWhoSavedItAboveTheEditor(): void
+    {
+        $menu  = self::menu(SiteMode::Independent);
+        $draft = (int) $this->makePage('Draft', enabled: false)->id;
+        $this->save([
+            'menuId' => self::MAIN,
+            'tree'   => [
+                NodeFactory::url('a', url: '/')->toArray(),
+                NodeFactory::entry('b', entryId: $draft)->toArray(),
+            ],
+        ]);
+        $name   = (string) Craft::$app->getUser()->getIdentity()?->getName();
+        $editor = $this->render($this->get('p-nav/editor/edit', ['uid' => $menu->uid]));
+
+        static::assertSame(
+            [true, true, true],
+            [
+                str_contains($editor, '<span class="pk-count">2 items</span>'),
+                str_contains($editor, '1 broken link'),
+                str_contains($editor, "by {$name}"),
+            ],
+        );
     }
 
     /**
@@ -488,6 +500,7 @@ final class EditorControllerTest extends TestCase
         Craft::$app->edition = $this->edition;
         self::request()->setAcceptableContentTypes([]);
         self::webResponse()->setStatusCode(200);
+        self::webResponse()->getHeaders()->remove('Location');
         $this->tearDownCpRequest();
         $this->tearDownCraft();
     }

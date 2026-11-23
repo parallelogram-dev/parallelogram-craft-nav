@@ -67,16 +67,11 @@ final class MenusController extends Controller
     }
 
     /**
-     * @throws ForbiddenHttpException When the user isn't an admin.
+     * The old list of menus, now the editor's tabs: links to it go there.
      */
     public function actionIndex(): Response
     {
-        $this->requireAdmin(requireAdminChanges: false);
-
-        return $this->renderTemplate('p-nav/_menus/index', [
-            'menus'    => Services::menus()->all()->menus,
-            'readOnly' => ! Craft::$app->getConfig()->getGeneral()->allowAdminChanges,
-        ]);
+        return $this->redirect('p-nav');
     }
 
     /**

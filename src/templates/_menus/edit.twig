@@ -1,13 +1,13 @@
 {% extends '_layouts/cp' %}
 {% import '_includes/forms.twig' as forms %}
 
-{% set title = menu ? 'Edit menu'|t('p-nav') : 'New menu'|t('p-nav') %}
+{% set title = menu ? 'Settings'|t('app') : 'New menu'|t('p-nav') %}
 {% set fullPageForm = true %}
-{% set crumbs = [{ label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') }, { label: 'Menu settings'|t('p-nav'), url: cpUrl('p-nav/menus') }] %}
+{% set crumbs = [{ label: 'Navigation'|t('p-nav'), url: cpUrl('p-nav') }]|merge(menu ? [{ label: menu.name, url: cpUrl('p-nav/editor/' ~ menu.uid) }] : []) %}
 
 {% block content %}
     {{ actionInput('p-nav/menus/save') }}
-    {{ redirectInput('p-nav/menus') }}
+    {{ redirectInput('p-nav/editor/' ~ uid) }}
     {{ hiddenInput('id', uid) }}
 
     {{ forms.textField({
@@ -60,6 +60,6 @@
 
     {% if menu %}
         <hr>
-        <button type="button" class="btn formsubmit" data-action="p-nav/menus/delete" data-confirm="{{ 'Delete this menu and its trees?'|t('p-nav') }}" data-redirect="{{ 'p-nav/menus'|hash }}">{{ 'Delete'|t('app') }}</button>
+        <button type="button" class="btn formsubmit" data-action="p-nav/menus/delete" data-confirm="{{ 'Delete this menu and its trees?'|t('p-nav') }}" data-redirect="{{ 'p-nav'|hash }}">{{ 'Delete'|t('app') }}</button>
     {% endif %}
 {% endblock %}

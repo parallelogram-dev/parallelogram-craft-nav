@@ -94,28 +94,21 @@ final class EditorController extends Controller
     }
 
     /**
-     * The menus the user may edit, each at a glance in the primary site.
-     *
-     * @throws InvalidTreeException When a stored tree or version can't be read.
-     * @throws NotFoundHttpException|SiteNotFoundException When there is no primary site.
+     * Opens the first menu the user may edit; the editor's tabs switch to
+     * the others. With none, says so.
      */
     public function actionIndex(): Response
     {
-        $site = EditableMenus::site(null);
-        $rows = [];
+        $first = Permissions::editable(Craft::$app->getUser()->getIdentity())[0] ?? null;
 
-        foreach (Permissions::editable(Craft::$app->getUser()->getIdentity()) as $menu) {
-            $summary = MenuOverviews::summary($menu, (int) $site->id, (string) $site->uid);
-            $rows[]  = [
-                'menu'    => $menu,
-                'summary' => $summary,
-                'author'  => null === $summary->saved ? null : MenuOverviews::author($summary->saved),
-            ];
+        if (null !== $first) {
+            return $this->redirect("p-nav/editor/{$first->uid}");
         }
 
         return $this->renderTemplate('p-nav/_editor/index', [
-            'rows'    => $rows,
-            'isAdmin' => Craft::$app->getUser()->getIsAdmin(),
+            'isAdmin' =>
+                Craft::$app->getUser()->getIsAdmin()
+                    && Craft::$app->getConfig()->getGeneral()->allowAdminChanges,
         ]);
     }
 

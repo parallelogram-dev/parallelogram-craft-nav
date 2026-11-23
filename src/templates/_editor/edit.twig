@@ -4,13 +4,18 @@
 
 {% set title = 'Site Navigation'|t('p-nav') %}
 {% set docTitle = menu.name ~ ' – ' ~ title %}
-{% set crumbs = [{ label: 'Menus'|t('p-nav'), url: cpUrl('p-nav') }] %}
+{% set crumbs = [
+    { label: 'Navigation'|t('p-nav'), url: cpUrl('p-nav') },
+    { label: menu.name, url: cpUrl('p-nav/editor/' ~ menu.uid ~ '/' ~ site.handle), current: true },
+] %}
 {% set kindValues = payload.kinds|map(kind => kind.value) %}
 {% set linkTypes = 'element' in kindValues ? payload.types : [] %}
 {% set typeIcons = { entry: 'file-lines', category: 'folder', asset: 'image' } %}
 
+{% set canChangeMenus = currentUser.admin and craft.app.config.general.allowAdminChanges %}
+
 {% block actionButton %}
-    {% if currentUser.admin %}
+    {% if canChangeMenus %}
         <a class="btn submit add icon" href="{{ cpUrl('p-nav/menus/new') }}">{{ 'New menu'|t('p-nav') }}</a>
     {% endif %}
 {% endblock %}
@@ -38,6 +43,7 @@
             <div class="p-nav-toolbar">
                 <span class="p-nav-toolbar__summary">
                     <span data-p-nav-count>{{ pk.count(summary.total, summary.hidden) }}</span>
+                    {%- if summary.dead > 0 %} {{ pk.badge(summary.dead == 1 ? '1 broken link'|t('p-nav') : '{count} broken links'|t('p-nav', { count: summary.dead }), 'warning') }}{% endif %}
                     {%- if summary.saved %}<span class="light"> · {{ summary.saved.userId is null
                         ? 'Imported {date}'|t('p-nav', { date: summary.saved.date|timestamp('short') })
                         : 'Last saved {date} by {name}'|t('p-nav', { date: summary.saved.date|timestamp('short'), name: author }) }}</span>{% endif %}
@@ -48,7 +54,7 @@
                     {{ pk.info('Drag an item up or down to move it. To put it inside another item, drag it below that item and move right; move left to take it back out. Items can go as many levels deep as the menu allows.'|t('p-nav'), { label: 'More about reordering'|t('p-nav') }) }}
                 </span>
                 <span class="p-nav-toolbar__actions">
-                    {% if currentUser.admin %}
+                    {% if canChangeMenus %}
                         {% set settingsLabel = 'Settings for {menu}'|t('p-nav', { menu: menu.name }) %}
                         <a class="btn icon p-nav-settings" href="{{ cpUrl('p-nav/menus/' ~ menu.uid) }}" title="{{ settingsLabel }}" aria-label="{{ settingsLabel }}">{{ iconSvg('gear') }}</a>
                     {% endif %}
