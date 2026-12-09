@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace parallelogram\nav\test\Unit\editor;
 
-use DateTimeImmutable;
+use DateTime;
 use parallelogram\nav\editor\MenuSummary;
 use parallelogram\nav\editor\TreeElements;
 use parallelogram\nav\history\Saved;
@@ -58,7 +58,7 @@ final class MenuSummaryTest extends TestCase
     #[Test]
     public function countsItemsAtEveryLevelHiddenOnesAndBrokenLinks(): void
     {
-        $saved    = new Saved(7, new DateTimeImmutable('2026-11-20 10:00'));
+        $saved    = new Saved(7, new DateTime('2026-11-20 10:00'));
         $elements = new TreeElements(['b' => 'entry:4', 'c' => 'entry:5'], statuses: ['entry:5' => 'missing']);
 
         static::assertEquals(

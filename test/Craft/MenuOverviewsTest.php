@@ -6,7 +6,7 @@ namespace parallelogram\nav\test\Craft;
 
 use Craft;
 use craft\elements\User;
-use DateTimeImmutable;
+use DateTime;
 use parallelogram\nav\craft\MenuOverviews;
 use parallelogram\nav\craft\Services;
 use parallelogram\nav\editor\MenuSummary;
@@ -49,9 +49,9 @@ final class MenuOverviewsTest extends TestCase
         static::assertSame(
             [$name, 'A deleted user', 'Imported', 'Imported'],
             [
-                MenuOverviews::author(new Saved($userId, new DateTimeImmutable())),
-                MenuOverviews::author(new Saved(999_999_999, new DateTimeImmutable())),
-                MenuOverviews::author(new Saved(null, new DateTimeImmutable())),
+                MenuOverviews::author(new Saved($userId, new DateTime())),
+                MenuOverviews::author(new Saved(999_999_999, new DateTime())),
+                MenuOverviews::author(new Saved(null, new DateTime())),
                 MenuOverviews::author(null),
             ],
         );

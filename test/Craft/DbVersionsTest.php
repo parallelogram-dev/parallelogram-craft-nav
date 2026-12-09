@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace parallelogram\nav\test\Craft;
 
 use craft\elements\User;
-use DateTimeImmutable;
+use craft\i18n\Formatter;
+use DateTime;
 use Override;
 use parallelogram\nav\craft\DbTrees;
 use parallelogram\nav\craft\DbVersions;
@@ -117,9 +118,26 @@ final class DbVersionsTest extends TestCase
                 $version?->siteId,
                 $version?->tree,
                 $version?->saved->userId,
-                $version?->saved->date instanceof DateTimeImmutable,
+                $version?->saved->date instanceof DateTime,
                 $versions->get($id + 1000),
             ],
+        );
+    }
+
+    /**
+     * @throws Throwable
+     */
+    #[Test]
+    public function savedDateFormatsThroughCraftsTimestampFilter(): void
+    {
+        $versions = new DbVersions();
+        $versions->record(self::MENU, siteId: 0, tree: new Tree([NodeFactory::url('a', url: '/a')]), userId: null);
+        $id      = $versions->all(self::MENU, siteId: 0)[0]->id ?? 0;
+        $version = $versions->get($id);
+
+        static::assertNotSame(
+            '',
+            (new Formatter())->asTimestamp($version?->saved->date ?? 0, 'short'),
         );
     }
 
