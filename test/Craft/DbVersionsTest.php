@@ -137,7 +137,7 @@ final class DbVersionsTest extends TestCase
 
         static::assertNotSame(
             '',
-            (new Formatter())->asTimestamp($version?->saved->date ?? 0, 'short'),
+            (new Formatter())->asTimestamp($version?->saved->date ?? 0, format: 'short'),
         );
     }
 
