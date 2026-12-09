@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace parallelogram\nav\test\TestAsset\Fake;
 
-use DateTimeImmutable;
+use DateTime;
 use Override;
 use parallelogram\nav\history\Saved;
 use parallelogram\nav\history\Version;
@@ -56,7 +56,7 @@ final class InMemoryVersions implements VersionStoreInterface
             $menuUid,
             $siteId,
             $tree,
-            new Saved($userId, new DateTimeImmutable('2026-11-20 10:00:00')),
+            new Saved($userId, new DateTime('2026-11-20 10:00:00')),
         );
     }
 }

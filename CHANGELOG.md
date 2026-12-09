@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 - 2026-12-10
+
+### Fixed
+- The tree editor and version history failed with an internal error on Craft 5.12 once a menu had a saved version. Craft's date formatter rejects `DateTimeImmutable`, so a version's saved date is now a `DateTime`.
+
 ## 1.0.0-rc1 - 2026-12-03
 
 ### Changed

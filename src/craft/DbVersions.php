@@ -6,7 +6,7 @@ namespace parallelogram\nav\craft;
 
 use craft\db\Query;
 use craft\helpers\Db;
-use DateTimeImmutable;
+use DateTime;
 use DateTimeZone;
 use Exception as PhpException;
 use JsonException;
@@ -54,7 +54,7 @@ final readonly class DbVersions implements VersionStoreInterface
             Tree::fromJson(Read::scalar($row['tree'] ?? null)),
             new Saved(
                 Read::int($row['userId'] ?? null),
-                new DateTimeImmutable(Read::string($row['dateCreated'] ?? null), new DateTimeZone('UTC')),
+                new DateTime(Read::string($row['dateCreated'] ?? null), new DateTimeZone('UTC')),
             ),
         );
     }
