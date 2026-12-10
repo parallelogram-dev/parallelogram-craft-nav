@@ -119,9 +119,10 @@ jobs:
         run: |
           php -r '
             $c = json_decode(file_get_contents("composer.json"), true);
-            $keep = ["craftcms/cms", "parallelogram/craft-nav", "parallelogram/craft-kit", "vlucas/phpdotenv"];
+            $keep = ["craftcms/cms", "parallelogram/craft-nav", "parallelogram/craft-kit", "parallelogram/craft-images", "vlucas/phpdotenv"];
             $c["require"] = array_intersect_key($c["require"], array_flip($keep));
             $c["require"]["parallelogram/craft-kit"] = "^0.2";
+            $c["require"]["parallelogram/craft-images"] = "^0.1";
             $c["repositories"] = [["type" => "path", "url" => "../parallelogram-craft-nav", "options" => ["symlink" => true]]];
             $c["autoload-dev"]["psr-4"] = array_intersect_key($c["autoload-dev"]["psr-4"], ["parallelogram\\nav\\test\\" => 1]);
             file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));

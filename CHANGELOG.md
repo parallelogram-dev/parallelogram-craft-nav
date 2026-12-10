@@ -8,7 +8,7 @@ Re-tagged. The tag previously pointed at `a0719a62`, which predates the 0.1.1 fi
 - The regression test for 0.1.1 could not have caught the bug it covered. It formatted a version saved moments earlier, and `Formatter::asTimestamp()` answers "Today" without reaching the method that fails. It now runs over four ages, including one past a week, and fails on 0.1.1's parent commit.
 
 ### Added
-- CI runs the Craft integration suite. It needs a `PARALLELOGRAM_CI_TOKEN` secret with read access to the `parallelogram-dev` org, to check out the sandbox and the sibling plugins; without it the job warns and skips rather than failing.
+- CI runs the Craft integration suite, the way `craft-images` already does: it needs a `SANDBOX_TOKEN` secret with read access to `parallelogram-dev/parallelogram-craft-sandbox`, and without it the job warns and skips rather than failing. It checks out the sandbox alone and rewrites its `composer.json` to keep this plugin, `craft-kit` and `craft-images` (which the sandbox's project config expects), pointing the path repository at the checkout under test.
 
 ## 0.1.1 - 2026-12-10
 
