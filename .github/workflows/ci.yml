@@ -110,7 +110,7 @@ jobs:
         if: env.HAS_SANDBOX_TOKEN == 'true'
         with:
           php-version: '8.3'
-          extensions: intl, mbstring, pdo_mysql
+          extensions: bcmath, curl, dom, intl, mbstring, pdo_mysql, zip
           tools: composer:v2
 
       - name: Install the sandbox with this plugin only

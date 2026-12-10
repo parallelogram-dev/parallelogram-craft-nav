@@ -7,6 +7,9 @@ Re-tagged. The tag previously pointed at `a0719a62`, which predates the 0.1.1 fi
 ### Fixed
 - The regression test for 0.1.1 could not have caught the bug it covered. It formatted a version saved moments earlier, and `Formatter::asTimestamp()` answers "Today" without reaching the method that fails. It now runs over four ages, including one past a week, and fails on 0.1.1's parent commit.
 
+### Fixed
+- The Craft suite failed on the first run after a fresh install. Plugin install migrations echo their progress, which counts as sent headers in the CLI, so every session opened later in the run threw. The bootstrap now discards that output. It went unnoticed locally because only the first run installs, and it would have made CI red every time, since CI always installs then runs once.
+
 ### Added
 - CI runs the Craft integration suite, the way `craft-images` already does: it needs a `SANDBOX_TOKEN` secret with read access to `parallelogram-dev/parallelogram-craft-sandbox`, and without it the job warns and skips rather than failing. It checks out the sandbox alone and rewrites its `composer.json` to keep this plugin, `craft-kit` and `craft-images` (which the sandbox's project config expects), pointing the path repository at the checkout under test.
 
