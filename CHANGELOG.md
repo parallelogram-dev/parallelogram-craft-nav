@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc1 - 2026-12-10
+
+Re-tagged. The tag previously pointed at `a0719a62`, which predates the 0.1.1 fix below, so the first 1.0.0-rc1 shipped the internal error that 0.1.1 had already fixed — and because 1.0.0-rc1 sorts above 0.1.1, moving to `^1.0` would have reintroduced it. If you installed the earlier 1.0.0-rc1, clear the Composer cache for this package and reinstall; a cached tag will not pick up the new reference on its own.
 
 ### Fixed
 - The regression test for 0.1.1 could not have caught the bug it covered. It formatted a version saved moments earlier, and `Formatter::asTimestamp()` answers "Today" without reaching the method that fails. It now runs over four ages, including one past a week, and fails on 0.1.1's parent commit.
@@ -13,10 +15,10 @@
 ### Fixed
 - The tree editor and version history failed with an internal error once a menu had a saved version **more than a week old**. `craft\i18n\Formatter::formatDateWithoutIntl()` takes `int|string|DateTime`, so the `DateTimeImmutable` held for a version's saved date raised a `TypeError`; it is now a `DateTime`. Only the oldest of `asTimestamp()`'s four branches calls `asDate()`, which is why a freshly saved menu looked fine for seven days. This affects every Craft 5.7 to 5.12, not 5.12 alone.
 
-## 1.0.0-rc1 - 2026-12-03
+## 1.0.0-rc1 (superseded) - 2026-12-03
 
 ### Changed
-- First release candidate, published publicly on Packagist. No code changes since the previous release.
+- First release candidate, published publicly on Packagist. No code changes since the previous release. This is the tag that was moved; see the entry above.
 
 ## 0.1.0 - 2026-11-23
 
