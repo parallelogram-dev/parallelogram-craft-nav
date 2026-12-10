@@ -1,13 +1,17 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc2 - 2026-12-10
+
+Use this rather than 1.0.0-rc1. Packagist stores a tag's commit when it first sees the tag and does not re-read it, so moving 1.0.0-rc1 never reached it: it still serves that version at `a0719a62`, the commit before the 0.1.1 fix, and an install of 1.0.0-rc1 from Packagist gets `DateTimeImmutable $date` and the internal error with it. A new tag is read fresh, which is the whole reason this one exists.
+
+No source changed between the re-tagged 1.0.0-rc1 and this release; `src/` is byte for byte identical. Relative to the 1.0.0-rc1 that Packagist actually publishes, though, this carries the 0.1.1 fix.
 
 ### Changed
 - mago moves from 1.60.2 to 1.62.0, matching the rest of the plugins.
 
 ## 1.0.0-rc1 - 2026-12-10
 
-Re-tagged. The tag previously pointed at `a0719a62`, which predates the 0.1.1 fix below, so the first 1.0.0-rc1 shipped the internal error that 0.1.1 had already fixed — and because 1.0.0-rc1 sorts above 0.1.1, moving to `^1.0` would have reintroduced it. If you installed the earlier 1.0.0-rc1, clear the Composer cache for this package and reinstall; a cached tag will not pick up the new reference on its own.
+Re-tagged. The tag previously pointed at `a0719a62`, which predates the 0.1.1 fix below, so the first 1.0.0-rc1 shipped the internal error that 0.1.1 had already fixed — and because 1.0.0-rc1 sorts above 0.1.1, moving to `^1.0` would have reintroduced it. If you installed the earlier 1.0.0-rc1, clear the Composer cache for this package and reinstall; a cached tag will not pick up the new reference on its own. Packagist never picked the move up at all, so 1.0.0-rc2 supersedes this release; prefer it.
 
 ### Fixed
 - The regression test for 0.1.1 could not have caught the bug it covered. It formatted a version saved moments earlier, and `Formatter::asTimestamp()` answers "Today" without reaching the method that fails. It now runs over four ages, including one past a week, and fails on 0.1.1's parent commit.
