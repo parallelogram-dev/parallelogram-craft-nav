@@ -1,9 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The regression test for 0.1.1 could not have caught the bug it covered. It formatted a version saved moments earlier, and `Formatter::asTimestamp()` answers "Today" without reaching the method that fails. It now runs over four ages, including one past a week, and fails on 0.1.1's parent commit.
+
+### Added
+- CI runs the Craft integration suite. It needs a `PARALLELOGRAM_CI_TOKEN` secret with read access to the `parallelogram-dev` org, to check out the sandbox and the sibling plugins; without it the job warns and skips rather than failing.
+
 ## 0.1.1 - 2026-12-10
 
 ### Fixed
-- The tree editor and version history failed with an internal error on Craft 5.12 once a menu had a saved version. Craft's date formatter rejects `DateTimeImmutable`, so a version's saved date is now a `DateTime`.
+- The tree editor and version history failed with an internal error once a menu had a saved version **more than a week old**. `craft\i18n\Formatter::formatDateWithoutIntl()` takes `int|string|DateTime`, so the `DateTimeImmutable` held for a version's saved date raised a `TypeError`; it is now a `DateTime`. Only the oldest of `asTimestamp()`'s four branches calls `asDate()`, which is why a freshly saved menu looked fine for seven days. This affects every Craft 5.7 to 5.12, not 5.12 alone.
 
 ## 1.0.0-rc1 - 2026-12-03
 

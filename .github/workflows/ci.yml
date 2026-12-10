@@ -60,3 +60,81 @@ jobs:
           files: coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true
+
+  craft:
+    name: Craft integration suite
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: craft
+          MYSQL_DATABASE: craft_images_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ucraft -pcraft || mysqladmin ping -h 127.0.0.1 -uroot -pcraft"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - name: Check for the org token
+        id: gate
+        env:
+          TOKEN: ${{ secrets.PARALLELOGRAM_CI_TOKEN }}
+        run: echo "ok=${{ env.TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Explain a skip
+        if: steps.gate.outputs.ok != 'true'
+        run: |
+          echo "::warning title=Craft suite skipped::Add a PARALLELOGRAM_CI_TOKEN secret with read access to the parallelogram-dev org to run the Craft integration suite."
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ok == 'true'
+        with:
+          path: parallelogram-craft-nav
+
+      - name: Check out the sandbox and its siblings
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          TOKEN: ${{ secrets.PARALLELOGRAM_CI_TOKEN }}
+        run: |
+          for repo in sandbox kit images seo migrator cache criticalcss; do
+            git clone --depth 1 \
+              "https://x-access-token:${TOKEN}@github.com/parallelogram-dev/parallelogram-craft-${repo}.git" \
+              "parallelogram-craft-${repo}"
+          done
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.gate.outputs.ok == 'true'
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_mysql
+          tools: composer:v2
+
+      - name: Install the sandbox
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: parallelogram-craft-sandbox
+        run: composer install --no-interaction --no-progress
+
+      - name: Install the Nav test database
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: parallelogram-craft-sandbox
+        env:
+          CRAFT_DB_SERVER: 127.0.0.1
+          CRAFT_DB_PORT: '3306'
+          CRAFT_DB_USER: root
+          CRAFT_DB_PASSWORD: craft
+          CRAFT_SECURITY_KEY: ci-only-not-a-secret
+          CRAFT_ENVIRONMENT: dev
+        run: |
+          bash vendor/parallelogram/craft-nav/test/Craft/install-test-db.sh
+
+      - name: Test
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: parallelogram-craft-sandbox
+        env:
+          CRAFT_DB_SERVER: 127.0.0.1
+          CRAFT_DB_PORT: '3306'
+          CRAFT_DB_USER: root
+          CRAFT_DB_PASSWORD: craft
+          CRAFT_SECURITY_KEY: ci-only-not-a-secret
+          CRAFT_ENVIRONMENT: dev
+        run: vendor/bin/phpunit -c vendor/parallelogram/craft-nav/phpunit.craft.xml
