@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- mago moves from 1.60.2 to 1.62.0, matching the rest of the plugins.
+
 ## 1.0.0-rc1 - 2026-12-10
 
 Re-tagged. The tag previously pointed at `a0719a62`, which predates the 0.1.1 fix below, so the first 1.0.0-rc1 shipped the internal error that 0.1.1 had already fixed — and because 1.0.0-rc1 sorts above 0.1.1, moving to `^1.0` would have reintroduced it. If you installed the earlier 1.0.0-rc1, clear the Composer cache for this package and reinstall; a cached tag will not pick up the new reference on its own.
